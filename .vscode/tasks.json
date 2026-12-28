@@ -1,0 +1,22 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Build terminal version",
+      "type": "shell",
+      "command": "gcc",
+      "args": ["-std=c99", "-O2", "-Wall", "cli/main.c", "engine/value.c", "engine/lexer.c", "engine/parser.c",
+               "engine/numeric.c", "engine/equation.c", "engine/stats.c", "engine/matrix.c", "engine/basen.c",
+               "engine/history.c", "-o", "cw184", "-lm"],
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": ["$gcc"]
+    },
+    {
+      "label": "Run engine tests",
+      "type": "shell",
+      "command": "gcc -std=c99 -O2 engine/value.c engine/lexer.c engine/parser.c engine/numeric.c engine/equation.c engine/stats.c engine/matrix.c engine/basen.c engine/history.c tests/test_engine.c -o test_engine -lm && ./test_engine",
+      "group": "test",
+      "problemMatcher": ["$gcc"]
+    }
+  ]
+}

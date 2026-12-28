@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shafin CW184 · scientific calculator in C</title>
+<meta name="description" content="A scientific calculator whose engine is written in C and runs in the browser as WebAssembly: fractions, calculus, equations, statistics, matrices, complex numbers and Base-N.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231E3640'/%3E%3Crect x='6' y='6' width='20' height='8' rx='2' fill='%23C8D3C5'/%3E%3Ccircle cx='10' cy='20' r='2.4' fill='%23ECEAE4'/%3E%3Ccircle cx='16' cy='20' r='2.4' fill='%23ECEAE4'/%3E%3Ccircle cx='22' cy='20' r='2.4' fill='%23F2C230'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="page">
+  <section class="device" aria-label="Calculator">
+    <div class="body">
+      <header class="brand">
+        <span class="brand-name">Shafin <b>CW184</b></span>
+        <span class="brand-sub">written in C</span>
+      </header>
+
+      <div class="lcd" id="lcd" aria-live="polite">
+        <div class="status" id="status"></div>
+        <div class="screen" id="screen"><p class="loading">Starting the C engine…</p></div>
+      </div>
+
+      <div class="nav">
+        <div class="nav-side">
+          <button class="key k-nav" data-k="home" aria-label="Home: choose an app">HOME</button>
+          <button class="key k-nav" data-k="settings" aria-label="Settings">SETTINGS</button>
+        </div>
+        <div class="dpad" role="group" aria-label="Arrow keys">
+          <button class="dp up" data-k="up" aria-label="Up">▲</button>
+          <button class="dp left" data-k="left" aria-label="Left">◀</button>
+          <button class="dp ok" data-k="ok" aria-label="OK">OK</button>
+          <button class="dp right" data-k="right" aria-label="Right">▶</button>
+          <button class="dp down" data-k="down" aria-label="Down">▼</button>
+        </div>
+        <div class="nav-side">
+          <button class="key k-nav" data-k="back" aria-label="Back">BACK</button>
+          <button class="key k-nav" data-k="tools" aria-label="Tools: CALC, SOLVE and more">TOOLS</button>
+        </div>
+      </div>
+
+      <div class="keys fn" id="fnKeys"></div>
+      <div class="keys num" id="numKeys"></div>
+    </div>
+  </section>
+
+  <aside class="side">
+    <h1>A scientific calculator, built in C</h1>
+    <p class="lede">The keys are HTML, but every answer comes from a calculator engine written in C99 and compiled to WebAssembly. It runs here in your browser, and the same code runs in a terminal.</p>
+    <p class="lede">It has six apps: Calculate, Complex, Base-N, Matrix, Equation and Statistics. Press <kbd>HOME</kbd> to switch.</p>
+
+    <div class="tape">
+      <div class="tape-head">
+        <h2>History</h2>
+        <button class="link" id="clearHist" type="button">Clear</button>
+      </div>
+      <ol id="tape" class="tape-list"><li class="tape-empty">Your calculations will appear here. Click one to use it again.</li></ol>
+    </div>
+
+    <details class="shortcuts">
+      <summary>Keyboard shortcuts</summary>
+      <dl>
+        <dt>Enter</dt><dd>EXE</dd>
+        <dt>Backspace</dt><dd>delete</dd>
+        <dt>Esc</dt><dd>AC</dd>
+        <dt>Arrows</dt><dd>move, menus</dd>
+        <dt>s c t</dt><dd>sin cos tan</dd>
+        <dt>l n r</dt><dd>log ln √</dd>
+        <dt>p</dt><dd>π</dd>
+        <dt>x y z A–F</dt><dd>variables</dd>
+        <dt>^ ! % ( ) ,</dt><dd>as typed</dd>
+        <dt>=</dt><dd>equals sign for SOLVE</dd>
+      </dl>
+    </details>
+
+    <p class="foot">
+      <a href="https://github.com/shafinahmedbd967-art/shafin_cw184">Source code on GitHub</a>
+      <span class="foot-sep" aria-hidden="true">/</span>
+      Inspired by the fx-991CW; not affiliated with CASIO.
+    </p>
+  </aside>
+</main>
+
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
