@@ -21,9 +21,11 @@
 </p>
 
 <!-- VIDEO: on GitHub, edit this file, delete the <p> block below and drag media/Shafin-CW184-launch.mp4 into its place. GitHub then shows a video player here. -->
-<p align="center">
-  <a href="media/Shafin-CW184-launch.mp4"><img src="screenshots/video-poster.jpg" alt="Watch the 55-second tour of Shafin CW184" width="860"></a>
-</p>
+
+
+https://github.com/user-attachments/assets/7e23272e-374f-4dcc-85cc-fa5f3881e4c1
+
+
 
 ---
 
