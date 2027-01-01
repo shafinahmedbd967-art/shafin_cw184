@@ -8,6 +8,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
+#include <stdlib.h>
 
 static int passed = 0, failed = 0;
 
@@ -297,6 +298,223 @@ int main(void)
             stats_compute(4, ex_x, ex_y, NULL, 1, REG_AB_EXP, &s, &st);
             check_num("ab-exp a", s.a, 2, 1e-10); check_num("ab-exp b", s.b, 3, 1e-10);
         }
+    }
+
+
+    puts("-- big matrices (up to 10 x 10)");
+    {
+        Matrix h;
+        int i, j;
+        double d;
+        memset(&h, 0, sizeof h);
+        h.rows = h.cols = 10;
+        for (i = 0; i < 10; i++)              /* tridiagonal 2,-1: det = n+1 = 11 */
+            for (j = 0; j < 10; j++) h.a[i][j] = (i == j) ? 2 : (abs(i - j) == 1 ? -1 : 0);
+        cw_mats[3] = h;
+        check_fmt("det(MatD)", APP_MATRIX, OUT_STANDARD, "11");
+        check_fmt("Trace(MatD)", APP_MATRIX, OUT_STANDARD, "20");
+        check_fmt("Rank(MatD)", APP_MATRIX, OUT_STANDARD, "10");
+        check_fmt("det(MatD×MatD⁻¹)", APP_MATRIX, OUT_STANDARD, "1");
+        check_fmt("det(Identity(10))", APP_MATRIX, OUT_STANDARD, "1");
+        check_fmt("Identity(11)", APP_MATRIX, OUT_STANDARD, "Dimension ERROR");
+        mat_det(&h, &d);
+        check_num("det 10x10 by elimination", d, 11, 1e-9);
+        {
+            Matrix s = { 3, 3, { { 1, 2, 3 }, { 2, 4, 6 }, { 1, 0, 1 } } };   /* rank 2 */
+            cw_mats[0] = s;
+            check_fmt("Rank(MatA)", APP_MATRIX, OUT_STANDARD, "2");
+            check_fmt("Rref(MatA)", APP_MATRIX, OUT_STANDARD, "[[1,0,1],[0,1,1],[0,0,0]]");
+            check_fmt("det(MatA)", APP_MATRIX, OUT_STANDARD, "0");
+            check_fmt("MatA⁻¹", APP_MATRIX, OUT_STANDARD, "Math ERROR");
+        }
+        {
+            Matrix m = { 2, 3, { { 2, 4, 6 }, { 1, 3, 5 } } };
+            cw_mats[1] = m;
+            check_fmt("Ref(MatB)", APP_MATRIX, OUT_STANDARD, "[[1,2,3],[0,1,2]]");
+            check_fmt("Abs(-MatB)", APP_MATRIX, OUT_STANDARD, "[[2,4,6],[1,3,5]]");
+        }
+    }
+
+    puts("-- vectors");
+    {
+        Matrix a = { 1, 3, { { 1, 2, 3 } } }, b = { 1, 3, { { 4, 5, 6 } } }, c = { 1, 2, { { 3, 4 } } };
+        Matrix big = { 1, 10, { { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 } } };
+        cw_vcts[0] = a; cw_vcts[1] = b; cw_vcts[2] = c; cw_vcts[3] = big;
+        check_fmt("VctA•VctB", APP_VECTOR, OUT_STANDARD, "32");
+        check_fmt("VctA×VctB", APP_VECTOR, OUT_STANDARD, "[[-3,6,-3]]");
+        check_fmt("VctA+VctB", APP_VECTOR, OUT_STANDARD, "[[5,7,9]]");
+        check_fmt("2VctA-VctB", APP_VECTOR, OUT_STANDARD, "[[-2,-1,0]]");
+        check_fmt("Abs(VctC)", APP_VECTOR, OUT_STANDARD, "5");
+        check_fmt("UnitV(VctC)", APP_VECTOR, OUT_STANDARD, "[[3/5,4/5]]");
+        check_fmt("VctA•VctC", APP_VECTOR, OUT_STANDARD, "Dimension ERROR");
+        check_fmt("Abs(VctD)", APP_VECTOR, OUT_DECIMAL, "3.16227766");
+        {
+            Matrix x = { 1, 2, { { 1, 0 } } }, y = { 1, 2, { { 0, 1 } } };
+            cw_vcts[0] = x; cw_vcts[1] = y;
+            check_fmt("Angle(VctA,VctB)", APP_VECTOR, OUT_STANDARD, "90");
+            check_fmt("VctA×VctB", APP_VECTOR, OUT_STANDARD, "[[0,0,1]]");
+        }
+        check_fmt("VctA", APP_CALCULATE, OUT_STANDARD, "Syntax ERROR");
+    }
+
+    puts("-- distributions");
+    {
+        CwStatus st = { ERR_NONE, -1 };
+        check_num("normal pd x=0", dist_normal_pd(0, 0, 1), 0.3989422804, 1e-9);
+        check_num("normal cd -1..1", dist_normal_cd(-1, 1, 0, 1), 0.6826894921, 1e-9);
+        check_num("inverse normal 0.975", dist_inv_normal(0.975, 0, 1, 0, &st), 1.959963985, 1e-8);
+        check_num("inverse normal right 0.025", dist_inv_normal(0.025, 0, 1, 1, &st), 1.959963985, 1e-8);
+        check_num("binomial pd 3 of 5, p=0.5", dist_binomial_pd(3, 5, 0.5, &st), 0.3125, 1e-12);
+        check_num("binomial cd 2 of 5, p=0.5", dist_binomial_cd(2, 5, 0.5, &st), 0.5, 1e-12);
+        check_num("poisson pd 2, l=3", dist_poisson_pd(2, 3, &st), 0.2240418077, 1e-9);
+        check_num("poisson cd 2, l=3", dist_poisson_cd(2, 3, &st), 0.4231900811, 1e-9);
+        check_num("binomial big n", dist_binomial_pd(500, 1000, 0.5, &st), 0.02522501818, 1e-8);
+        check_num("no error", st.err, 0, 0);
+    }
+
+    puts("-- inequalities");
+    {
+        CwStatus st = { ERR_NONE, -1 };
+        Interval iv[8];
+        int all, k;
+        double q[] = { 1, -5, 6 };                       /* x² - 5x + 6 > 0: x < 2, x > 3 */
+        k = ineq_solve(2, q, INEQ_GT, iv, 8, &all, &st);
+        check_num("x²-5x+6>0 parts", k, 2, 0);
+        check_num("first ends at 2", iv[0].hi, 2, 1e-12);
+        check_num("second starts at 3", iv[1].lo, 3, 1e-12);
+        k = ineq_solve(2, q, INEQ_LE, iv, 8, &all, &st);  /* 2 ≤ x ≤ 3 */
+        check_num("x²-5x+6≤0 parts", k, 1, 0);
+        check_num("closed", iv[0].lo_closed + iv[0].hi_closed, 2, 0);
+        {
+            double sq[] = { 1, -2, 1 };                   /* (x-1)² ≥ 0: all reals; ≤ 0: x = 1 */
+            k = ineq_solve(2, sq, INEQ_GE, iv, 8, &all, &st);
+            check_num("(x-1)²≥0 all reals", all, 1, 0);
+            k = ineq_solve(2, sq, INEQ_LE, iv, 8, &all, &st);
+            check_num("(x-1)²≤0 one point", k == 1 && iv[0].lo == 1 && iv[0].hi == 1, 1, 0);
+            k = ineq_solve(2, sq, INEQ_LT, iv, 8, &all, &st);
+            check_num("(x-1)²<0 no solution", k, 0, 0);
+        }
+        {
+            double p5[] = { 1, 0, -5, 0, 4, 0 };          /* x(x²-1)(x²-4) > 0, degree 5 */
+            k = ineq_solve(5, p5, INEQ_GT, iv, 8, &all, &st);
+            check_num("degree 5 parts", k, 3, 0);
+            check_num("-2<x<-1", iv[0].lo == -2 && iv[0].hi == -1, 1, 0);
+            check_num("x>2", iv[2].lo == 2 && iv[2].hi_inf, 1, 0);
+        }
+    }
+
+    puts("-- bigger equations");
+    {
+        double aug[CW_MAT_MAX][CW_MAT_MAX + 1], x[CW_MAT_MAX];
+        Cplx r[CW_POLY_MAX];
+        int i, j, n;
+        double p6[] = { 1, -21, 175, -735, 1624, -1764, 720 };   /* (x-1)(x-2)...(x-6) */
+        /* 10 unknowns: x_i = i+1, with a tridiagonal system */
+        memset(aug, 0, sizeof aug);
+        for (i = 0; i < 10; i++) {
+            double s = 0;
+            for (j = 0; j < 10; j++) {
+                aug[i][j] = (i == j) ? 4 : (abs(i - j) == 1 ? 1 : 0);
+                s += aug[i][j] * (j + 1);
+            }
+            aug[i][10] = s;
+        }
+        if (eq_linear(10, aug, x) == EQ_UNIQUE) { check_num("10 unknowns x1", x[0], 1, 1e-10); check_num("x10", x[9], 10, 1e-10); }
+        else { failed++; puts("FAIL  linear 10x10"); }
+        n = eq_poly(6, p6, r);
+        check_num("degree 6 roots", n, 6, 0);
+        check_num("largest root 6", r[0].re, 6, 1e-8);
+        check_num("smallest root 1", r[5].re, 1, 1e-8);
+    }
+
+    puts("-- ratio, units, constants");
+    {
+        CwStatus st = { ERR_NONE, -1 };
+        check_num("3:8 = x:12", ratio_solve(3, 8, 12, 0, &st), 4.5, 1e-12);
+        check_num("3:8 = 12:x", ratio_solve(3, 8, 12, 1, &st), 32, 1e-12);
+        check("5in▶cm", "127/10");
+        check("100km/h▶m/s", "250/9");
+        check("212°F▶°C", "100");
+        check("0°C▶K", "5463/20");
+        check("1acre▶m²", "4046.856422");
+        check("1bigha▶katha", "20");
+        check("1GB▶MB", "1024");
+        check("5kg▶m", "Syntax ERROR");
+        check("{c1}", "3.741771852×10⁻¹⁶");
+        check("{sigma}", "5.670374419×10⁻⁸");
+        check("{t}", "5463/20");
+    }
+
+    puts("-- number formats");
+    {
+        cw_settings.numfmt = FMT_NORM2;
+        check_fmt("1÷200", APP_CALCULATE, OUT_DECIMAL, "0.005");
+        cw_settings.numfmt = FMT_NORM;
+        check_fmt("1÷200", APP_CALCULATE, OUT_DECIMAL, "5×10⁻³");
+        cw_settings.eng_symbol = 1;
+        check_fmt("12500", APP_CALCULATE, OUT_ENG, "12.5k");
+        check_fmt("0.0000047", APP_CALCULATE, OUT_ENG, "4.7μ");
+        cw_settings.eng_symbol = 0;
+        check_fmt("12500", APP_CALCULATE, OUT_ENG, "12.5×10³");
+    }
+
+
+    puts("-- spreadsheet (A-J, 100 rows)");
+    {
+        CwStatus st = { ERR_NONE, -1 };
+        char buf[SS_TEXT];
+        ss_clear();
+        ss_set(0, 0, "5", &st);             /* A1 = 5   */
+        ss_set(1, 0, "7", &st);             /* A2 = 7   */
+        ss_set(2, 0, "1/2", &st);           /* A3 = 0.5 */
+        ss_set(0, 1, "=A1×2", &st);         /* B1 = 10  */
+        ss_set(0, 9, "=Sum(A1:A3)+B1", &st);/* J1 = 22.5 */
+        ss_set(99, 9, "=Mean(A1:A3)", &st); /* J100 */
+        ss_set(1, 1, "=Max(A1:A3)-Min(A1:A3)", &st);
+        ss_set(2, 1, "=A1×A2÷A3", &st);      /* × and ÷ before a cell name */
+        ss_recalc();
+        check_num("B1 = A1×2", ss_cells[0][1].value, 10, 1e-12);
+        check_num("J1 = Sum + B1", ss_cells[0][9].value, 22.5, 1e-12);
+        check_num("J100 = Mean", ss_cells[99][9].value, 12.5 / 3, 1e-12);
+        check_num("B2 = Max - Min", ss_cells[1][1].value, 6.5, 1e-12);
+        check_num("B3 = A1×A2÷A3", ss_cells[2][1].value, 70, 1e-12);
+        ss_set(0, 0, "8", &st);             /* change A1: B1 follows */
+        ss_recalc();
+        check_num("recalculate", ss_cells[0][1].value, 16, 1e-12);
+        ss_set(4, 0, "=A6+1", &st);         /* A5 = A6 + 1, A6 = A5: a circle */
+        ss_set(5, 0, "=A5", &st);
+        ss_recalc();
+        check_num("circular", ss_cells[4][0].err, ERR_CIRCULAR, 0);
+        ss_set(6, 0, "=1÷0", &st);
+        ss_recalc();
+        check_num("math error in a cell", ss_cells[6][0].err, ERR_MATH, 0);
+        ss_shift_refs("=A1+$B2+C$3+$D$4", 2, 1, buf, sizeof buf, &st);
+        if (strcmp(buf, "=B3+$B4+D$3+$D$4") == 0) passed++; else { failed++; printf("FAIL  shift refs: %s\n", buf); }
+        ss_clear();
+        ss_fill("1", 0, 0, 9, 0, &st);      /* A1:A10 = 1 */
+        ss_set(0, 1, "1", &st);
+        ss_fill("=B1+A2", 1, 1, 9, 1, &st);  /* B2:B10 = running total */
+        ss_recalc();
+        check_num("fill formula B10", ss_cells[9][1].value, 10, 1e-12);
+        check_num("fill beyond row 100", ss_fill("1", 95, 0, 100, 0, &st), 0, 0);
+        ss_copy(9, 1, 9, 2, 0, &st);         /* B10 copied to C10 -> =C9+B10 */
+        if (strcmp(ss_cells[9][2].text, "=C9+B10") == 0) passed++; else { failed++; printf("FAIL  copy: %s\n", ss_cells[9][2].text); }
+    }
+
+    puts("-- table");
+    {
+        CwStatus st = { ERR_NONE, -1 };
+        double xs[TABLE_MAX], fx[TABLE_MAX], gx[TABLE_MAX];
+        int fo[TABLE_MAX], go[TABLE_MAX], n;
+        n = table_make("x²+1", "1÷x", -1, 1, 0.5, xs, fx, gx, fo, go, &st);
+        check_num("table rows", n, 5, 0);
+        check_num("f(-0.5)", fx[1], 1.25, 1e-12);
+        check_num("g(0) is an error", go[2], 0, 0);
+        check_num("g(1)", gx[4], 1, 1e-12);
+        n = table_make("x", "", 1, 300, 1, xs, fx, gx, fo, go, &st);
+        check_num("too many rows", st.err, ERR_RANGE, 0);
+        n = table_make("x", "", 1, 200, 1, xs, fx, gx, fo, go, &st);
+        check_num("200 rows", n, 200, 0);
     }
 
     puts("-- history (linked list)");

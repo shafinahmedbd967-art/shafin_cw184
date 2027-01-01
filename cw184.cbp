@@ -29,7 +29,13 @@
 		<Unit filename="engine/basen.c">
 			<Option compilerVar="CC" />
 		</Unit>
+		<Unit filename="engine/distrib.c">
+			<Option compilerVar="CC" />
+		</Unit>
 		<Unit filename="engine/equation.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="engine/extra.c">
 			<Option compilerVar="CC" />
 		</Unit>
 		<Unit filename="engine/history.c">
@@ -47,10 +53,16 @@
 		<Unit filename="engine/parser.c">
 			<Option compilerVar="CC" />
 		</Unit>
+		<Unit filename="engine/spreadsheet.c">
+			<Option compilerVar="CC" />
+		</Unit>
 		<Unit filename="engine/stats.c">
 			<Option compilerVar="CC" />
 		</Unit>
 		<Unit filename="engine/value.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="engine/vector.c">
 			<Option compilerVar="CC" />
 		</Unit>
 		<Unit filename="engine/cw.h" />

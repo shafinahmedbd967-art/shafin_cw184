@@ -1,0 +1,13 @@
+{
+  "appId": "io.github.shafinahmedbd967.cw184",
+  "appName": "Shafin CW184",
+  "webDir": "web",
+  "android": {
+    "backgroundColor": "#1E3640"
+  },
+  "plugins": {
+    "SystemBars": {
+      "style": "DARK"
+    }
+  }
+}

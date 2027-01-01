@@ -1,0 +1,19 @@
+{
+  "name": "Shafin CW184 Scientific Calculator",
+  "short_name": "CW184",
+  "description": "A scientific calculator written in C (WebAssembly) with 13 apps: 10×10 matrices, an A–J spreadsheet, distributions, tables, equations and statistics. Works offline.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1E3640",
+  "theme_color": "#1E3640",
+  "categories": ["education", "utilities", "productivity"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

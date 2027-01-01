@@ -35,6 +35,9 @@ const FuncInfo cw_funcs[] = {
     { "det",   F_DET,   1, 1, 0 }, { "Det",   F_DET,   1, 1, 0 },
     { "trn",   F_TRN,   1, 1, 0 }, { "Trn",   F_TRN,   1, 1, 0 },
     { "Identity", F_IDENTITY, 1, 1, 0 },
+    { "Ref",   F_REF,   1, 1, 0 }, { "Rref",  F_RREF,  1, 1, 0 },
+    { "Rank",  F_RANK,  1, 1, 0 }, { "Trace", F_TRACE, 1, 1, 0 },
+    { "Angle", F_ANGLE, 2, 2, 0 }, { "UnitV", F_UNITV, 1, 1, 0 },
     { "Conj",  F_CONJ,  1, 1, 0 }, { "Arg",   F_ARG,   1, 1, 0 },
     { "ReP",   F_REP,   1, 1, 0 }, { "ImP",   F_IMP,   1, 1, 0 },
     { "Not",   F_NOT,   1, 1, 0 }, { "Neg",   F_NEGATE, 1, 1, 0 },
@@ -44,22 +47,59 @@ const FuncInfo cw_funcs[] = {
 /* ---------------------------------------------------------------- constants
  * CODATA values. In an expression a constant is written {code}, e.g. {c}. */
 const ConstInfo cw_consts[] = {
-    { "c",    "speed of light",           299792458.0 },
-    { "h",    "Planck constant",          6.62607015e-34 },
-    { "hbar", "reduced Planck constant",  1.054571817e-34 },
-    { "G",    "gravitational constant",   6.67430e-11 },
-    { "g",    "standard gravity",         9.80665 },
-    { "q",    "elementary charge",        1.602176634e-19 },
-    { "me",   "electron mass",            9.1093837015e-31 },
-    { "mp",   "proton mass",              1.67262192369e-27 },
-    { "mn",   "neutron mass",             1.67492749804e-27 },
-    { "NA",   "Avogadro constant",        6.02214076e23 },
-    { "k",    "Boltzmann constant",       1.380649e-23 },
-    { "R",    "molar gas constant",       8.314462618 },
-    { "F",    "Faraday constant",         96485.33212 },
-    { "eps0", "electric constant",        8.8541878128e-12 },
-    { "mu0",  "magnetic constant",        1.25663706212e-6 },
-    { "atm",  "standard atmosphere",      101325.0 },
+    /* Universal */
+    { "h",    "Planck constant",                  6.62607015e-34 },
+    { "hbar", "reduced Planck constant",          1.054571817e-34 },
+    { "c",    "speed of light in vacuum",         299792458.0 },
+    { "eps0", "electric constant",                8.8541878128e-12 },
+    { "mu0",  "magnetic constant",                1.25663706212e-6 },
+    { "Z0",   "characteristic impedance of vacuum", 376.730313668 },
+    { "G",    "Newtonian constant of gravitation", 6.67430e-11 },
+    { "lP",   "Planck length",                    1.616255e-35 },
+    { "tP",   "Planck time",                      5.391247e-44 },
+    /* Electromagnetic */
+    { "muN",  "nuclear magneton",                 5.0507837461e-27 },
+    { "muB",  "Bohr magneton",                    9.2740100783e-24 },
+    { "q",    "elementary charge",                1.602176634e-19 },
+    { "Phi0", "magnetic flux quantum",            2.067833848e-15 },
+    { "G0",   "conductance quantum",              7.748091729e-5 },
+    { "KJ",   "Josephson constant",               483597.8484e9 },
+    { "RK",   "von Klitzing constant",            25812.80745 },
+    /* Atomic & nuclear */
+    { "mp",   "proton mass",                      1.67262192369e-27 },
+    { "mn",   "neutron mass",                     1.67492749804e-27 },
+    { "me",   "electron mass",                    9.1093837015e-31 },
+    { "mmu",  "muon mass",                        1.883531627e-28 },
+    { "a0",   "Bohr radius",                      5.29177210903e-11 },
+    { "alpha","fine-structure constant",          7.2973525693e-3 },
+    { "re",   "classical electron radius",        2.8179403262e-15 },
+    { "lc",   "Compton wavelength",               2.42631023867e-12 },
+    { "gp",   "proton gyromagnetic ratio",        2.6752218744e8 },
+    { "lcp",  "proton Compton wavelength",        1.32140985539e-15 },
+    { "lcn",  "neutron Compton wavelength",       1.31959090581e-15 },
+    { "Rinf", "Rydberg constant",                 10973731.568160 },
+    { "mup",  "proton magnetic moment",           1.41060679736e-26 },
+    { "mue",  "electron magnetic moment",         -9.2847647043e-24 },
+    { "mun",  "neutron magnetic moment",          -9.6623651e-27 },
+    { "mumu", "muon magnetic moment",             -4.49044830e-26 },
+    { "mtau", "tau mass",                         3.16754e-27 },
+    /* Physico-chemical */
+    { "u",    "atomic mass constant",             1.66053906660e-27 },
+    { "F",    "Faraday constant",                 96485.33212 },
+    { "NA",   "Avogadro constant",                6.02214076e23 },
+    { "k",    "Boltzmann constant",               1.380649e-23 },
+    { "Vm",   "molar volume of ideal gas (273.15 K, 100 kPa)", 22.71095464e-3 },
+    { "R",    "molar gas constant",               8.314462618 },
+    { "c1",   "first radiation constant",         3.741771852e-16 },
+    { "c2",   "second radiation constant",        1.438776877e-2 },
+    { "sigma","Stefan-Boltzmann constant",        5.670374419e-8 },
+    /* Adopted values */
+    { "g",    "standard acceleration of gravity", 9.80665 },
+    { "atm",  "standard atmosphere",              101325.0 },
+    { "RK90", "conventional von Klitzing constant", 25812.807 },
+    { "KJ90", "conventional Josephson constant",  483597.9e9 },
+    /* Other */
+    { "t",    "Celsius temperature (0 °C in K)",  273.15 },
 };
 const int cw_const_count = (int)(sizeof cw_consts / sizeof cw_consts[0]);
 
@@ -84,6 +124,9 @@ static const Symbol SYMBOLS[] = {
     { "Ans", T_ANS, 0, 0 },               { "Ran#", T_RAN, 0, 0 },
     { "MatA", T_MAT, 0, 0 }, { "MatB", T_MAT, 1, 0 }, { "MatC", T_MAT, 2, 0 },
     { "MatD", T_MAT, 3, 0 }, { "MatAns", T_MAT, 4, 0 },
+    { "VctA", T_VCT, 0, 0 }, { "VctB", T_VCT, 1, 0 }, { "VctC", T_VCT, 2, 0 },
+    { "VctD", T_VCT, 3, 0 }, { "VctAns", T_VCT, 4, 0 },
+    { "•", T_OP, OP_DOT, 0 },
     { "A", T_VAR, VAR_A, 0 }, { "B", T_VAR, VAR_B, 0 }, { "C", T_VAR, VAR_C, 0 },
     { "D", T_VAR, VAR_D, 0 }, { "E", T_VAR, VAR_E, 0 }, { "F", T_VAR, VAR_F, 0 },
     { "x", T_VAR, VAR_X, 0 }, { "y", T_VAR, VAR_Y, 0 }, { "z", T_VAR, VAR_Z, 0 },
@@ -209,6 +252,33 @@ int lex(const char *src, CwApp app, Token toks[], int max, CwStatus *st)
             if (!found) { st->err = ERR_SYNTAX; st->pos = pos; return -1; }
             toks[n++] = t; pos += t.len;
             continue;
+        }
+
+        /* unit conversion: "in▶cm" or "in->cm" (written after a value, like the real one) */
+        {
+            int from, to, conv = 0;
+            for (from = 0; from < cw_unit_count && !conv; from++) {
+                int lf = (int)strlen(cw_units[from].code);
+                int la;
+                if (strncmp(s, cw_units[from].code, lf) != 0) continue;
+                if (strncmp(s + lf, "▶", strlen("▶")) == 0) la = (int)strlen("▶");
+                else if (strncmp(s + lf, "->", 2) == 0) la = 2;      /* keyboard spelling */
+                else continue;
+                for (to = 0; to < cw_unit_count; to++) {
+                    int lt = (int)strlen(cw_units[to].code);
+                    if (strcmp(cw_units[to].group, cw_units[from].group) == 0 &&
+                        strncmp(s + lf + la, cw_units[to].code, lt) == 0 &&
+                        lf + la + lt > conv) {
+                        conv = lf + la + lt;
+                        t.u_from = from; t.u_to = to;
+                    }
+                }
+            }
+            if (conv) {
+                t.type = T_POSTFIX; t.id = POST_CONVERT; t.len = conv;
+                toks[n++] = t; pos += conv;
+                continue;
+            }
         }
 
         /* the longest matching function name or symbol wins,

@@ -11,6 +11,7 @@ typedef enum {
     T_VAR,      /* A-F, x, y, z                  */
     T_ANS,      /* Ans                           */
     T_MAT,      /* MatA .. MatD, MatAns          */
+    T_VCT,      /* VctA .. VctD, VctAns          */
     T_CONST,    /* π, e, i and scientific constants */
     T_RAN,      /* Ran# (random 0..1)            */
     T_FUNC,     /* sin, log, ∫ ...               */
@@ -28,14 +29,16 @@ typedef enum {
 enum {
     OP_ADD, OP_SUB, OP_MUL, OP_DIV, OP_POW, OP_IMPMUL,
     OP_NPR, OP_NCR, OP_ANGLE,
-    OP_AND, OP_OR, OP_XOR, OP_XNOR
+    OP_AND, OP_OR, OP_XOR, OP_XNOR,
+    OP_DOT                               /* VctA • VctB: dot product */
 };
 
 /* prefix operators */
 enum { PRE_NEG, PRE_SQRT, PRE_CBRT };
 
 /* postfix operators */
-enum { POST_SQUARE, POST_CUBE, POST_INVERSE, POST_FACT, POST_PERCENT, POST_DEGREE };
+enum { POST_SQUARE, POST_CUBE, POST_INVERSE, POST_FACT, POST_PERCENT, POST_DEGREE,
+       POST_CONVERT };                  /* 5in▶cm: unit conversion */
 
 /* functions */
 enum {
@@ -45,7 +48,8 @@ enum {
     F_INT, F_INTG, F_RND, F_GCD, F_LCM, F_RANINT,
     F_POL, F_REC,
     F_INTEGRAL, F_DERIV, F_SUM,          /* these take an expression in x */
-    F_DET, F_TRN, F_IDENTITY,
+    F_DET, F_TRN, F_IDENTITY, F_REF, F_RREF, F_RANK, F_TRACE,
+    F_ANGLE, F_UNITV,                    /* Vector                        */
     F_CONJ, F_ARG, F_REP, F_IMP,
     F_NOT, F_NEGATE,                     /* Base-N                        */
     F_COUNT
@@ -60,6 +64,7 @@ typedef struct {
     int       argc;     /* functions: number of arguments (set by parser)   */
     int       body;     /* ∫ d/dx Σ: index into the expression-body table   */
     long long fnum, fden; /* a typed decimal as an exact fraction (fden > 1)  */
+    int       u_from, u_to; /* unit conversion: indexes into cw_units        */
 } Token;
 
 typedef struct {

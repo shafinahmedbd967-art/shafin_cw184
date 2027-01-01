@@ -1,9 +1,12 @@
-cw184
-cw184.exe
-test_engine
-test_engine.exe
+/cw184
+/cw184.exe
+/test_engine
+/test_engine.exe
 bin/
 obj/
 *.o
 *.depend
 *.layout
+
+# Android app (Capacitor)
+node_modules/

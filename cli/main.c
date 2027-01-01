@@ -74,8 +74,29 @@ static void print_value(const Value *v, OutFormat f)
 {
     char t[CW_TEXT * 4];
     CwStatus st = { ERR_NONE, -1 };
+    if (v->kind == VAL_VEC) {
+        int c;
+        printf("  = [");
+        for (c = 0; c < v->m.cols; c++) {
+            Value x = val_real(v->m.a[0][c]);
+            fmt_value(&x, OUT_STANDARD, t, sizeof t, &st);
+            printf("%s%s", c ? ", " : "", t);
+        }
+        printf("]\n");
+        return;
+    }
     if (v->kind == VAL_MAT) {
         int r, c;
+        if (v->m.rows == 1) {
+            printf("  [");
+            for (c = 0; c < v->m.cols; c++) {
+                Value x = val_real(v->m.a[0][c]);
+                fmt_value(&x, OUT_STANDARD, t, sizeof t, &st);
+                printf(" %10s", t);
+            }
+            printf(" ]\n");
+            return;
+        }
         for (r = 0; r < v->m.rows; r++) {
             printf("  %s", r == 0 ? "⎡" : (r == v->m.rows - 1 ? "⎣" : "⎢"));
             for (c = 0; c < v->m.cols; c++) {
@@ -103,7 +124,8 @@ static void print_help_calc(void)
     puts("    :vars          list the variables");
     puts("    :calc EXPR     evaluate EXPR, asking for each variable it uses");
     puts("    :solve EQ      solve an equation for x, e.g.  :solve x²+x=6");
-    puts("    :hist          calculation history     :const   scientific constants");
+    puts("    :hist          calculation history     :const   scientific constants (47)");
+    puts("    :units         unit conversions, used like  5in▶cm  or  100km/h▶m/s");
     puts("    :back          back to the menu");
 }
 
@@ -215,6 +237,15 @@ static void calculate_app(CwApp app)
                 printf("  %s = %s\n", cw_var_name(i), t);
             }
         }
+        else if (strcmp(line, ":units") == 0) {
+            int i;
+            const char *group = "";
+            for (i = 0; i < cw_unit_count; i++) {
+                if (strcmp(group, cw_units[i].group) != 0) { group = cw_units[i].group; printf("\n  %s:", group); }
+                printf("  %s", cw_units[i].code);
+            }
+            puts("\n  e.g. 5in▶cm   (type ▶ or ->)");
+        }
         else if (strcmp(line, ":const") == 0) {
             int i;
             for (i = 0; i < cw_const_count; i++)
@@ -275,9 +306,9 @@ static void define_matrix(int id)
     int r, c;
     char p[48];
     memset(&m, 0, sizeof m);
-    m.rows = read_choice("  rows (1-4)? ", 1, 4);
+    m.rows = read_choice("  rows (1-10)? ", 1, CW_MAT_MAX);
     if (m.rows < 0) return;
-    m.cols = read_choice("  columns (1-4)? ", 1, 4);
+    m.cols = read_choice("  columns (1-10)? ", 1, CW_MAT_MAX);
     if (m.cols < 0) return;
     for (r = 0; r < m.rows; r++)
         for (c = 0; c < m.cols; c++) {
@@ -296,6 +327,7 @@ static void matrix_app(void)
     char line[LINE];
     puts("\n== Matrix ==   (:def A to enter MatA, :back for the menu)");
     puts("  e.g.  MatA×MatB   det(MatA)   MatA⁻¹  (or MatA^-1)   trn(MatA)   MatA²   Identity(3)");
+    puts("        Ref(MatA)   Rref(MatA)   Rank(MatA)   Trace(MatA)   Abs(MatA)      (up to 10×10)");
     while (read_line("mat> ", line, sizeof line)) {
         if (line[0] == '\0') continue;
         if (strcmp(line, ":back") == 0) return;
@@ -321,15 +353,15 @@ static void equation_app(void)
     kind = read_choice("  choice? ", 1, 2);
     if (kind == 1) {
         double aug[CW_MAT_MAX][CW_MAT_MAX + 1], x[CW_MAT_MAX];
-        const char *names = "xyzt";
-        n = read_choice("  number of unknowns (2-4)? ", 2, 4);
+        n = read_choice("  number of unknowns (2-10)? ", 2, CW_MAT_MAX);
         if (n < 0) return;
         for (i = 0; i < n; i++) {
             printf("  equation %d:  ", i + 1);
-            for (j = 0; j < n; j++) printf("%c%c ", 'a' + j, j < n - 1 ? '+' : '=');
-            printf("%c\n", 'a' + n);
+            for (j = 0; j < n; j++) printf("a%d·x%d %c ", j + 1, j + 1, j < n - 1 ? '+' : '=');
+            printf("b\n");
             for (j = 0; j <= n; j++) {
-                snprintf(p, sizeof p, "    %c%d? ", 'a' + j, i + 1);
+                if (j < n) snprintf(p, sizeof p, "    a%d? ", j + 1);
+                else snprintf(p, sizeof p, "    b? ");
                 if (!read_number(p, &aug[i][j])) return;
             }
         }
@@ -342,14 +374,14 @@ static void equation_app(void)
                 char t[CW_TEXT];
                 CwStatus st = { ERR_NONE, -1 };
                 fmt_value(&v, OUT_STANDARD, t, sizeof t, &st);
-                printf("  %c = %s\n", names[i], t);
+                printf("  x%d = %s\n", i + 1, t);
             }
         }
     } else if (kind == 2) {
-        double c[5], xs[2], ys[2];
-        Cplx roots[4];
+        double c[CW_POLY_MAX + 1], xs[2], ys[2];
+        Cplx roots[CW_POLY_MAX];
         int kinds[2], k;
-        n = read_choice("  degree (2-4)? ", 2, 4);
+        n = read_choice("  degree (2-6)? ", 2, CW_POLY_MAX);
         if (n < 0) return;
         for (i = 0; i <= n; i++) {
             snprintf(p, sizeof p, "  coefficient of x^%d? ", n - i);
@@ -480,23 +512,286 @@ static void statistics_app(void)
 
 /* ---------------------------------------------------------------- Settings */
 
+
+/* ---------------------------------------------------------------- Vector */
+
+static void define_vector(int id)
+{
+    Matrix m;
+    int c;
+    char p[48];
+    memset(&m, 0, sizeof m);
+    m.rows = 1;
+    m.cols = read_choice("  size (2-10)? ", 2, CW_VEC_MAX);
+    if (m.cols < 0) return;
+    for (c = 0; c < m.cols; c++) {
+        snprintf(p, sizeof p, "  [%d]? ", c + 1);
+        if (!read_number(p, &m.a[0][c])) return;
+    }
+    cw_vcts[id] = m;
+    {
+        Value v = val_vector(&m);
+        print_value(&v, OUT_STANDARD);
+    }
+}
+
+static void vector_app(void)
+{
+    char line[LINE];
+    puts("\n== Vector ==   (:def A to enter VctA, :back for the menu)");
+    puts("  e.g.  VctA•VctB (dot)   VctA×VctB (cross)   Abs(VctA)   UnitV(VctA)   Angle(VctA,VctB)");
+    while (read_line("vct> ", line, sizeof line)) {
+        if (line[0] == '\0') continue;
+        if (strcmp(line, ":back") == 0) return;
+        if (strncmp(line, ":def", 4) == 0) {
+            const char *s = line + 4;
+            while (*s == ' ') s++;
+            if (*s >= 'A' && *s <= 'D') define_vector(*s - 'A');
+            else puts("  usage: :def A   (A, B, C or D)");
+            continue;
+        }
+        {
+            char dot[LINE * 2];
+            const char *src = line;
+            char *o = dot;
+            /* on a keyboard "." between two vectors means the dot product */
+            for (; *src && o < dot + sizeof dot - 4; src++) {
+                if (*src == '.' && src > line && src[-1] >= 'A' && src[1] == 'V') { memcpy(o, "•", 3); o += 3; }
+                else *o++ = *src;
+            }
+            *o = '\0';
+            evaluate_line(dot, APP_VECTOR);
+        }
+    }
+}
+
+/* ---------------------------------------------------------------- Distribution */
+
+static void distribution_app(void)
+{
+    double a, b, c, r = 0;
+    int k;
+    CwStatus st = { ERR_NONE, -1 };
+    puts("\n== Distribution ==");
+    puts("  [1] Normal PD   [2] Normal CD   [3] Inverse Normal");
+    puts("  [4] Binomial PD [5] Binomial CD [6] Poisson PD   [7] Poisson CD");
+    k = read_choice("  choice? ", 1, 7);
+    switch (k) {
+    case 1:
+        if (!read_number("  x? ", &a) || !read_number("  σ? ", &b) || !read_number("  µ? ", &c)) return;
+        if (b <= 0) { puts("  Math ERROR"); return; }
+        r = dist_normal_pd(a, c, b);
+        break;
+    case 2: {
+        double s, m;
+        if (!read_number("  lower? ", &a) || !read_number("  upper? ", &b) ||
+            !read_number("  σ? ", &s) || !read_number("  µ? ", &m)) return;
+        if (s <= 0 || b < a) { puts("  Math ERROR"); return; }
+        r = dist_normal_cd(a, b, m, s);
+        break;
+    }
+    case 3: {
+        int tail = read_choice("  tail [0] left [1] right [2] centre? ", 0, 2);
+        if (!read_number("  area? ", &a) || !read_number("  σ? ", &b) || !read_number("  µ? ", &c)) return;
+        r = dist_inv_normal(a, c, b, tail, &st);
+        if (tail == 2 && st.err == ERR_NONE) printf("  x1 = %.10g\n", 2 * c - r);
+        break;
+    }
+    case 4: case 5:
+        if (!read_number("  x? ", &a) || !read_number("  N? ", &b) || !read_number("  p? ", &c)) return;
+        r = k == 4 ? dist_binomial_pd(a, b, c, &st) : dist_binomial_cd(a, b, c, &st);
+        break;
+    case 6: case 7:
+        if (!read_number("  x? ", &a) || !read_number("  λ? ", &b)) return;
+        r = k == 6 ? dist_poisson_pd(a, b, &st) : dist_poisson_cd(a, b, &st);
+        break;
+    default: return;
+    }
+    if (st.err != ERR_NONE) { printf("  %s\n", cw_error_text(st.err)); return; }
+    {
+        char t[CW_TEXT];
+        fmt_real(r, t, sizeof t);
+        printf("  %s = %s\n", k == 3 ? "x" : "P", t);
+    }
+}
+
+/* ---------------------------------------------------------------- Table */
+
+static void table_app(void)
+{
+    char f[LINE], g[LINE];
+    double a, b, s, xs[TABLE_MAX], fx[TABLE_MAX], gx[TABLE_MAX];
+    int fo[TABLE_MAX], go[TABLE_MAX], n, i;
+    CwStatus st = { ERR_NONE, -1 };
+    puts("\n== Table ==  (up to 200 rows; leave g(x) empty if you don't need it)");
+    if (!read_line("  f(x) = ", f, sizeof f)) return;
+    if (!read_line("  g(x) = ", g, sizeof g)) return;
+    if (!read_number("  start? ", &a) || !read_number("  end? ", &b) || !read_number("  step? ", &s)) return;
+    n = table_make(f, g, a, b, s, xs, fx, gx, fo, go, &st);
+    if (st.err != ERR_NONE) { printf("  %s\n", cw_error_text(st.err)); return; }
+    printf("  %14s  %14s%s\n", "x", "f(x)", g[0] ? "            g(x)" : "");
+    for (i = 0; i < n; i++) {
+        char tx[CW_TEXT], tf[CW_TEXT], tg[CW_TEXT];
+        fmt_real(xs[i], tx, sizeof tx);
+        if (fo[i]) fmt_real(fx[i], tf, sizeof tf); else snprintf(tf, sizeof tf, "ERROR");
+        if (go[i]) fmt_real(gx[i], tg, sizeof tg); else snprintf(tg, sizeof tg, "ERROR");
+        printf("  %14s  %14s", tx, f[0] ? tf : "");
+        if (g[0]) printf("  %14s", tg);
+        putchar('\n');
+    }
+}
+
+/* ---------------------------------------------------------------- Inequality */
+
+static void inequality_app(void)
+{
+    double c[CW_POLY_MAX + 1];
+    Interval iv[CW_POLY_MAX + 1];
+    int n, t, i, k, all = 0;
+    char p[48];
+    CwStatus st = { ERR_NONE, -1 };
+    const char *signs[] = { ">", "<", "≥", "≤" };
+    puts("\n== Inequality ==");
+    n = read_choice("  degree (1-6)? ", 1, CW_POLY_MAX);
+    if (n < 0) return;
+    t = read_choice("  [0] > 0   [1] < 0   [2] ≥ 0   [3] ≤ 0 ? ", 0, 3);
+    if (t < 0) return;
+    for (i = 0; i <= n; i++) {
+        snprintf(p, sizeof p, "  coefficient of x^%d? ", n - i);
+        if (!read_number(p, &c[i])) return;
+    }
+    k = ineq_solve(n, c, (IneqType)t, iv, CW_POLY_MAX + 1, &all, &st);
+    if (st.err != ERR_NONE) { printf("  %s\n", cw_error_text(st.err)); return; }
+    printf("  solving ... %s 0\n", signs[t]);
+    if (all) { puts("  All Real Numbers"); return; }
+    if (k == 0) { puts("  No Solution"); return; }
+    for (i = 0; i < k; i++) {
+        char lo[CW_TEXT], hi[CW_TEXT];
+        fmt_real(iv[i].lo, lo, sizeof lo);
+        fmt_real(iv[i].hi, hi, sizeof hi);
+        if (!iv[i].lo_inf && !iv[i].hi_inf && iv[i].lo == iv[i].hi) printf("  x = %s\n", lo);
+        else if (iv[i].lo_inf) printf("  x %s %s\n", iv[i].hi_closed ? "≤" : "<", hi);
+        else if (iv[i].hi_inf) printf("  x %s %s\n", iv[i].lo_closed ? "≥" : ">", lo);
+        else printf("  %s %s x %s %s\n", lo, iv[i].lo_closed ? "≤" : "<", iv[i].hi_closed ? "≤" : "<", hi);
+    }
+}
+
+/* ---------------------------------------------------------------- Ratio */
+
+static void ratio_app(void)
+{
+    double a, b, cd, x;
+    int k;
+    CwStatus st = { ERR_NONE, -1 };
+    puts("\n== Ratio ==   [0] A:B = X:D    [1] A:B = C:X");
+    k = read_choice("  choice? ", 0, 1);
+    if (k < 0) return;
+    if (!read_number("  A? ", &a) || !read_number("  B? ", &b) || !read_number(k ? "  C? " : "  D? ", &cd)) return;
+    x = ratio_solve(a, b, cd, k, &st);
+    if (st.err != ERR_NONE) { printf("  %s\n", cw_error_text(st.err)); return; }
+    {
+        char t[CW_TEXT];
+        Value v = val_real(x);
+        fmt_value(&v, OUT_STANDARD, t, sizeof t, &st);
+        printf("  X = %s\n", t);
+    }
+}
+
+/* ---------------------------------------------------------------- Spreadsheet */
+
+static void show_sheet(void)
+{
+    int r, c, last = -1;
+    for (r = 0; r < SS_ROWS; r++)
+        for (c = 0; c < SS_COLS; c++) if (ss_cells[r][c].kind != CELL_EMPTY) last = r;
+    if (last < 0) { puts("  (empty)"); return; }
+    printf("     ");
+    for (c = 0; c < SS_COLS; c++) printf("%11c", 'A' + c);
+    putchar('\n');
+    for (r = 0; r <= last; r++) {
+        printf("  %3d", r + 1);
+        for (c = 0; c < SS_COLS; c++) {
+            Cell *cell = &ss_cells[r][c];
+            char t[CW_TEXT];
+            if (cell->kind == CELL_EMPTY) t[0] = '\0';
+            else if (cell->err != ERR_NONE) snprintf(t, sizeof t, "ERROR");
+            else fmt_real(cell->value, t, sizeof t);
+            printf("%11.10s", t);
+        }
+        putchar('\n');
+    }
+}
+
+static int parse_cell(const char *s, int *r, int *c)
+{
+    int n = 0;
+    if (*s < 'A' || *s > 'A' + SS_COLS - 1) return 0;
+    *c = *s - 'A';
+    if (sscanf(s + 1, "%d%n", r, &n) != 1 || *r < 1 || *r > SS_ROWS) return 0;
+    (*r)--;
+    return 1 + n;
+}
+
+static void spreadsheet_app(void)
+{
+    char line[LINE];
+    puts("\n== Spreadsheet ==   columns A-J, rows 1-100");
+    puts("  A1=5   B1==A1×2   C1==Sum(A1:B1)   (Min Max Mean Sum)   :fill B2:B10 =B1+1");
+    puts("  :show   :copy A1 B1   :clear   :back");
+    while (read_line("sheet> ", line, sizeof line)) {
+        int r, c, k;
+        CwStatus st = { ERR_NONE, -1 };
+        if (line[0] == '\0') continue;
+        if (strcmp(line, ":back") == 0) return;
+        if (strcmp(line, ":show") == 0) { show_sheet(); continue; }
+        if (strcmp(line, ":clear") == 0) { ss_clear(); continue; }
+        if (strncmp(line, ":fill ", 6) == 0) {
+            int r0, c0, r1, c1, a = parse_cell(line + 6, &r0, &c0), b;
+            if (!a || line[6 + a] != ':' || !(b = parse_cell(line + 7 + a, &r1, &c1)) || line[7 + a + b] != ' ') {
+                puts("  usage: :fill B2:B10 =B1+1");
+                continue;
+            }
+            if (!ss_fill(line + 8 + a + b, r0, c0, r1, c1, &st)) { printf("  %s\n", cw_error_text(st.err)); continue; }
+            ss_recalc();
+            show_sheet();
+            continue;
+        }
+        if (strncmp(line, ":copy ", 6) == 0) {
+            int r1, c1, a = parse_cell(line + 6, &r, &c);
+            if (!a || !parse_cell(line + 7 + a, &r1, &c1)) { puts("  usage: :copy A1 B1"); continue; }
+            if (!ss_copy(r, c, r1, c1, 0, &st)) { printf("  %s\n", cw_error_text(st.err)); continue; }
+            ss_recalc();
+            show_sheet();
+            continue;
+        }
+        k = parse_cell(line, &r, &c);
+        if (!k || line[k] != '=') { puts("  type a cell and a value, like A1=5 or B1==A1×2"); continue; }
+        if (!ss_set(r, c, line + k + 1, &st)) { printf("  %s\n", cw_error_text(st.err)); continue; }
+        ss_recalc();
+        show_sheet();
+    }
+}
+
+
 static void settings_app(void)
 {
     const char *angles[] = { "Degree", "Radian", "Gradian" };
-    const char *formats[] = { "Norm", "Fix", "Sci" };
+    const char *formats[] = { "Norm 1", "Fix", "Sci", "Norm 2" };
     int c;
     printf("\n== Settings ==  angle: %s, number format: %s, fractions: %s\n",
            angles[cw_settings.angle], formats[cw_settings.numfmt], cw_settings.mixed ? "mixed" : "improper");
     puts("  [1] Angle unit   [2] Number format   [3] Fraction result   [4] Reset all");
-    c = read_choice("  choice? ", 1, 4);
+    puts("  [5] Engineering symbols (12.5k) on/off");
+    c = read_choice("  choice? ", 1, 5);
     if (c == 1) cw_settings.angle = (AngleUnit)(read_choice("  [0] Degree [1] Radian [2] Gradian? ", 0, 2));
     if (c == 2) {
-        cw_settings.numfmt = (NumFormat)read_choice("  [0] Norm [1] Fix [2] Sci? ", 0, 2);
+        cw_settings.numfmt = (NumFormat)read_choice("  [0] Norm 1 [1] Fix [2] Sci [3] Norm 2? ", 0, 3);
         if (cw_settings.numfmt == FMT_FIX) cw_settings.digits = read_choice("  decimals (0-9)? ", 0, 9);
         if (cw_settings.numfmt == FMT_SCI) cw_settings.digits = read_choice("  significant digits (1-10)? ", 1, 10);
     }
     if (c == 3) cw_settings.mixed = read_choice("  [0] improper 7/2  [1] mixed 3 1/2? ", 0, 1);
-    if (c == 4) { cw_reset(); puts("  variables, matrices and history cleared"); }
+    if (c == 4) { cw_reset(); ss_clear(); puts("  variables, matrices, vectors, spreadsheet and history cleared"); }
+    if (c == 5) { cw_settings.eng_symbol = !cw_settings.eng_symbol; printf("  engineering symbols %s\n", cw_settings.eng_symbol ? "on" : "off"); }
 }
 
 /* ---------------------------------------------------------------- main menu */
@@ -514,9 +809,11 @@ int main(void)
     puts("╰──────────────────────────────────────────╯");
     for (;;) {
         int c;
-        puts("\n  [1] Calculate   [2] Complex   [3] Base-N   [4] Matrix");
-        puts("  [5] Equation    [6] Statistics   [7] Settings   [0] Exit");
-        c = read_choice("menu> ", 0, 7);
+        puts("\n  [1] Calculate    [2] Complex      [3] Base-N       [4] Matrix");
+        puts("  [5] Equation     [6] Statistics   [7] Vector       [8] Distribution");
+        puts("  [9] Table        [10] Inequality  [11] Ratio       [12] Spreadsheet");
+        puts("  [13] Settings    [0] Exit");
+        c = read_choice("menu> ", 0, 13);
         switch (c) {
         case 1: calculate_app(APP_CALCULATE); break;
         case 2: calculate_app(APP_COMPLEX); break;
@@ -524,7 +821,13 @@ int main(void)
         case 4: matrix_app(); break;
         case 5: equation_app(); break;
         case 6: statistics_app(); break;
-        case 7: settings_app(); break;
+        case 7: vector_app(); break;
+        case 8: distribution_app(); break;
+        case 9: table_app(); break;
+        case 10: inequality_app(); break;
+        case 11: ratio_app(); break;
+        case 12: spreadsheet_app(); break;
+        case 13: settings_app(); break;
         case 0: case -1:
             puts("bye!");
             hist_clear();

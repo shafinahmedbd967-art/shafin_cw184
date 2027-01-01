@@ -1,26 +1,27 @@
 <h1 align="center">🧮 Shafin CW184</h1>
 
 <p align="center">
-  <b>A scientific calculator written in C</b>, with six apps inspired by the fx-991CW.<br/>
-  The same C code runs as a <b>terminal program</b> and, compiled to <b>WebAssembly</b>, behind a calculator in the browser.
+  <b>A scientific calculator written in C</b>, with all 13 apps of the fx-991CW, and more room in each.<br/>
+  The same C code runs as a <b>terminal program</b>, in the <b>browser</b> (WebAssembly) and as an <b>Android app</b>.
 </p>
 
 <p align="center">
-  <a href="https://shafinahmedbd967-art.github.io/shafin_cw184/"><b>▶ Try it in your browser</b></a>
-  &nbsp;·&nbsp; <a href="#-data-structures-and-algorithms">Data structures &amp; algorithms</a>
-  &nbsp;·&nbsp; <a href="#-build-and-run">Build and run</a>
+  <a href="https://shafinahmedbd967-art.github.io/shafin_cw184/"><img alt="Open the calculator" src="https://img.shields.io/badge/▶_Open_the_calculator-F2C230?style=for-the-badge&labelColor=1E3640"></a>
+  &nbsp;
+  <a href="https://github.com/shafinahmedbd967-art/shafin_cw184/releases/latest"><img alt="Download the Android app" src="https://img.shields.io/badge/Download_the_Android_app-3DDC84?style=for-the-badge&logo=android&logoColor=white&labelColor=1E3640"></a>
 </p>
 
 <p align="center">
   <img alt="C99" src="https://img.shields.io/badge/C-C99-00599C?logo=c&logoColor=white">
   <img alt="WebAssembly" src="https://img.shields.io/badge/WebAssembly-Emscripten-654FF0?logo=webassembly&logoColor=white">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-156_passing-2ea043">
-  <img alt="Platforms" src="https://img.shields.io/badge/runs_on-Windows_·_Linux_·_macOS_·_browser-1E3640">
-  <img alt="First semester project" src="https://img.shields.io/badge/first--semester-C_project-F2C230">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-242_passing-2ea043">
+  <img alt="Apps" src="https://img.shields.io/badge/apps-13-F2C230">
+  <img alt="Works offline" src="https://img.shields.io/badge/PWA-works_offline-5A0FC8?logo=pwa&logoColor=white">
+  <img alt="Platforms" src="https://img.shields.io/badge/runs_on-Android_·_Windows_·_Linux_·_macOS_·_browser-1E3640">
 </p>
 
 <p align="center">
-  <img src="screenshots/web.png" alt="The web calculator: a petrol-blue calculator showing 2/3 + 1/4 = 11/12, next to a history tape" width="860">
+  <img src="screenshots/web.png" alt="The web calculator: a petrol-blue calculator with a history of calculations, next to a history tape and an Install as an app button" width="860">
 </p>
 
 ---
@@ -29,29 +30,56 @@
 
 | | |
 |---|---|
-| **What it is** | A scientific calculator, built as my first-semester C project. Every answer is computed by my own C engine: no `eval`, no maths library from the internet. |
-| **Apps** | Calculate · Complex · Base-N · Matrix · Equation · Statistics |
-| **Two front ends, one engine** | `cw184` in the terminal (Code::Blocks, VS Code, any C compiler) and a web calculator that runs the same C code as WebAssembly |
-| **Size** | about 4,100 lines of C, plus 156 automatic tests |
-| **What it shows** | stacks, queues, linked lists, structs, recursion, and classic algorithms: shunting-yard, Gaussian elimination, Newton's method, numerical integration, merge sort, least squares |
+| **What it is** | A scientific calculator that started as my first-semester C project. Every answer is computed by my own C engine: no `eval`, no maths library from the internet. |
+| **Apps** | Calculate · Statistics · Distribution · Spreadsheet · Table · Equation · Inequality · Complex · Base-N · Matrix · Vector · Ratio · Math Box |
+| **Bigger than the real one** | 10×10 matrices (real: 4×4) · spreadsheet A–J × 100 rows (real: A–E × 45) · 10 unknowns (real: 4) · polynomials and inequalities up to degree 6 (real: 4) · tables of 200 rows (real: 45) · vectors of 10 numbers (real: 3) |
+| **Three ways to use it** | `cw184` in the terminal · the web calculator · an installable phone app that works offline |
+| **Size** | about 5,600 lines of C, plus 242 automatic tests |
+| **What it shows** | stacks, queues, linked lists, structs, recursion, graph search (DFS with cycle detection) and classic algorithms: shunting-yard, Gaussian elimination, Newton's method, numerical integration, merge sort, least squares |
 
 ---
 
-## 🖼️ The six apps
+## 📱 On your phone
 
-<p align="center"><img src="screenshots/apps.png" alt="Six LCD screens: Calculate shows 2/3+1/4 = 11/12; Complex shows (1+2i)(3−i) = 5+5i; Base-N shows AB+1 = AC with DEC, HEX, BIN and OCT; Matrix shows the inverse of a 2×2 matrix; Equation shows the roots 3 and 2 with the minimum; Statistics shows a linear regression" width="900"></p>
+<p align="center"><img src="screenshots/phone.png" alt="Three phone screens: the HOME screen with the app tiles, the spreadsheet with a Sum formula, and a 10 by 10 matrix" width="820"></p>
+
+There are two ways to put it on an Android phone. Both work without internet after the first time.
+
+| | How |
+|---|---|
+| **Android app (APK)** | Open the [latest release](https://github.com/shafinahmedbd967-art/shafin_cw184/releases/latest) on your phone, download `Shafin-CW184.apk` and open it. If Android asks, allow *Install unknown apps* for your browser. A newer APK installs over the old one. |
+| **Install from the browser** | Open the [web calculator](https://shafinahmedbd967-art.github.io/shafin_cw184/) in Chrome, then **⋮ → Install app** (on iPhone: Share → *Add to Home Screen*). |
+
+On a phone the calculator fills the whole screen, the LCD grows with the screen, keys vibrate lightly (can be turned off in Settings), you can swipe on the LCD to scroll big tables, and the phone's back button works like **BACK**. Your matrices, vectors, spreadsheet and settings are kept when you close the app.
+
+The APK is built by GitHub Actions ([`android.yml`](.github/workflows/android.yml)) with [Capacitor](https://capacitorjs.com): the `web/` folder, C engine included, is packed into a native Android app.
+
+---
+
+## 🖼️ The 13 apps
+
+<p align="center"><img src="screenshots/apps.png" alt="Nine LCD screens: a spreadsheet with a Sum formula, a 10 by 10 matrix, a binomial distribution list, a table of f(x) and g(x), an inequality with two answer ranges, a vector cross product, 10 simultaneous equations, dice roll frequencies and a calculation with the Stefan-Boltzmann constant" width="900"></p>
 
 | App | What you can do |
 |---|---|
-| **Calculate** | `+ − × ÷`, powers and roots, exact **fractions** (`1/2 + 1/3 = 5/6`), trig in Deg / Rad / Gra, hyperbolic functions, `log`, `logₐb`, `ln`, `x!`, `nPr`, `nCr`, `Abs`, `GCD`, `LCM`, random numbers, `Pol` / `Rec`, 16 scientific constants, variables A–F, x, y, z and `Ans` |
-| | **Calculus:** `∫(x², 0, 3) = 9`, `d/dx(x³, 2) = 12`, `Σ(x, 1, 100) = 5050` |
-| | **CALC** (enter values for the variables), **SOLVE** (`x² + x = 6` → `x = 2`) |
+| **Calculate** | `+ − × ÷`, powers and roots, exact **fractions** (`1/2 + 1/3 = 5/6`), trig in Deg / Rad / Gra, hyperbolic functions, `log`, `logₐb`, `ln`, `x!`, `nPr`, `nCr`, `Abs`, `GCD`, `LCM`, random numbers, `Pol` / `Rec`, variables A–F, x, y, z and `Ans` |
+| | **Calculus:** `∫(x², 0, 3) = 9`, `d/dx(x³, 2) = 12`, `Σ(x, 1, 100) = 5050` · **CALC** and **SOLVE** (`x² + x = 6` → `x = 2`) |
+| | **47 scientific constants** (CODATA 2018), **unit conversions** in 12 groups (`5in▶cm`, `100km/h▶m/s`, `212°F▶°C`, and Bangladeshi units: `1bigha▶katha`, `tola`, `mon`), **engineering symbols** (k, M, µ, n …) |
 | | **FORMAT** the answer: decimal, fraction, mixed fraction, engineering, **prime factors** (`360 = 2³×3²×5`), degrees-minutes-seconds |
+| **Statistics** | 1-variable (mean, σ, s, min, Q₁, median, Q₃, max) and 2-variable with 7 regression types; estimates ŷ and x̂; frequency column |
+| **Distribution** | Normal PD / CD, Inverse Normal (left, right, centre), Binomial PD / CD, Poisson PD / CD, for one x or a list of up to 45 |
+| **Spreadsheet** | columns **A–J**, **100 rows**; numbers and formulas like `=A1×2+Sum(B1:B5)`; `Sum` `Mean` `Min` `Max`; relative and `$`absolute references; Fill Formula, Fill Value, Copy / Cut & Paste, Auto Calc on/off, *Circular ERROR* for formulas that refer to themselves |
+| **Table** | f(x) and g(x) from a start to an end value in steps, up to **200 rows** |
+| **Equation** | simultaneous linear equations with **2 to 10 unknowns**; polynomials of **degree 2 to 6** (complex roots too) with minimum / maximum points |
+| **Inequality** | `ax² + bx + c > 0` and up to **degree 6**, with `>` `<` `≥` `≤`; answers like `x < 2, 3 < x`, *All Real Numbers* or *No Solution* |
 | **Complex** | `i`, `a+bi` and polar `r∠θ` input and output, `Conj`, `Arg`, `ReP`, `ImP`, `√(−4) = 2i` |
-| **Base-N** | binary, octal, decimal, hexadecimal (32-bit, two's complement), `and`, `or`, `xor`, `xnor`, `Not`, `Neg`; the answer is shown in all four bases at once |
-| **Matrix** | up to 4×4: `+ − ×`, scalar ×, powers, determinant, inverse (`MatA⁻¹`), transpose, identity |
-| **Equation** | simultaneous linear equations with 2, 3 or 4 unknowns; polynomials of degree 2, 3 and 4 (complex roots too), plus the minimum / maximum points |
-| **Statistics** | 1-variable (mean, σ, s, min, Q₁, median, Q₃, max) and 2-variable with 7 regression types: linear, quadratic, logarithmic, e-exponential, ab-exponential, power, inverse; estimates ŷ and x̂ |
+| **Base-N** | binary, octal, decimal, hexadecimal (32-bit, two's complement), `and`, `or`, `xor`, `xnor`, `Not`, `Neg` |
+| **Matrix** | MatA–MatD up to **10×10**: `+ − ×`, powers, determinant, inverse, transpose, identity, `Abs`, and beyond the real one: `Ref`, `Rref`, `Rank`, `Trace` |
+| **Vector** | VctA–VctD with **2 to 10 numbers**: dot product `•`, cross product `×`, `Angle`, `UnitV`, length `Abs` |
+| **Ratio** | `A : B = X : D` and `A : B = C : X` |
+| **Math Box** | dice roll and coin toss with 1–6 dice or coins and up to 1000 attempts, as a list or as relative frequencies |
+
+**Settings:** angle unit, Norm 1 / Norm 2 / Fix / Sci, engineering symbols, fraction and complex result, decimal mark (dot or comma), digit separator, key vibration.
 
 ---
 
@@ -60,7 +88,7 @@
 ```mermaid
 flowchart LR
     subgraph FE ["Front ends"]
-      W["Web page<br/>index.html · style.css · app.js"]
+      W["Web page and phone app<br/>index.html · style.css · app.js"]
       T["Terminal<br/>cli/main.c"]
     end
     W -->|"text: 'sin(30)+√2'"| A["api.c<br/>WebAssembly bridge,<br/>answers as JSON"]
@@ -70,10 +98,14 @@ flowchart LR
       L["lexer.c<br/>text → tokens"] --> P["parser.c<br/>shunting-yard → postfix<br/>→ value stack"]
       P --> V["value.c<br/>fractions · complex · format"]
       P --> N["numeric.c<br/>∫ d/dx Σ SOLVE"]
-      P --> MX["matrix.c"]
+      P --> MX["matrix.c<br/>up to 10×10"]
+      P --> VC["vector.c"]
       P --> B["basen.c"]
+      SS["spreadsheet.c<br/>DFS over cells"] --> P
       EQ["equation.c"]
       ST["stats.c"]
+      D["distrib.c"]
+      X["extra.c<br/>inequality · ratio<br/>table · units"]
       H["history.c<br/>linked list"]
     end
 ```
@@ -101,16 +133,20 @@ Operator priority follows the real calculator, so `1÷2π` means `1÷(2π)` and 
 | **Stack** | `parser.c` | the operator stack in shunting-yard, and the value stack that evaluates postfix |
 | **Queue** | `parser.c` | the postfix (RPN) output, read front to back |
 | **Doubly linked list** | `history.c` | calculation history: newest at the head, the oldest is freed after 30 entries |
-| **Structs** | `cw.h` | one `Value` type holds an exact fraction, a complex number or a matrix |
+| **Structs** | `cw.h` | one `Value` type holds an exact fraction, a complex number, a matrix or a vector |
 | **2-D arrays** | `matrix.c`, `equation.c` | matrices and augmented matrices `[A │ b]` |
-| **Recursion** | `matrix.c`, `numeric.c`, `stats.c` | determinant by cofactor expansion, adaptive integration, merge sort |
+| **Recursion** | `matrix.c`, `numeric.c`, `stats.c`, `spreadsheet.c` | determinant by cofactor expansion, adaptive integration, merge sort, working out the cells a formula needs |
+| **Depth-first search with cycle detection** | `spreadsheet.c` | a formula's cells are worked out first; a cell met again while it is still "being worked out" means a circle → *Circular ERROR* |
 | **Shunting-yard** (Dijkstra) | `parser.c` | infix → postfix, with operator priority and right-associative `^` |
 | **Euclid's algorithm** | `numeric.c` | GCD, LCM, and keeping fractions in lowest terms |
 | **Continued fractions** | `value.c` | turning `0.375` back into `3/8` |
 | **Trial division (6k ± 1)** | `numeric.c` | prime factorization |
 | **Gaussian elimination** with partial pivoting | `equation.c` | simultaneous equations, also detects "No Solution" / "Infinite Solution" |
-| **Gauss–Jordan elimination** | `matrix.c` | matrix inverse |
-| **Durand–Kerner method** | `equation.c` | all roots of cubic and quartic equations, complex ones included |
+| **Gauss–Jordan elimination** | `matrix.c` | matrix inverse, `Ref` and `Rref`, rank |
+| **LU-style elimination** | `matrix.c` | determinants of 5×5 to 10×10 matrices (cofactor expansion needs n! steps: 3,628,800 for 10×10; elimination needs about n³ = 1000) |
+| **Durand–Kerner method** | `equation.c` | all roots of polynomials of degree 3 to 6, complex ones included; also used by the Inequality app |
+| **Sign test between roots** | `extra.c` | inequalities: the real roots split the number line, one test point per piece |
+| **Error function, bisection, log-gamma** | `distrib.c` | normal CD, inverse normal, and binomial / Poisson probabilities for large N without overflow |
 | **Newton's method + bisection** | `numeric.c` | SOLVE |
 | **Tanh-sinh and Gauss–Kronrod quadrature** | `numeric.c` | `∫`, even with a singular end point like `∫(1/√x, 0, 1) = 2` |
 | **Five-point central difference** | `numeric.c` | `d/dx` |
@@ -132,7 +168,7 @@ Operator priority follows the real calculator, so `1÷2π` means `1÷(2π)` and 
 
 ```bash
 make            # builds ./cw184
-make test       # runs the 156 engine tests
+make test       # runs the 242 engine tests
 ./cw184
 ```
 
@@ -140,7 +176,8 @@ Without `make`:
 
 ```bash
 gcc -std=c99 -O2 cli/main.c engine/value.c engine/lexer.c engine/parser.c engine/numeric.c \
-    engine/equation.c engine/stats.c engine/matrix.c engine/basen.c engine/history.c -o cw184 -lm
+    engine/equation.c engine/stats.c engine/matrix.c engine/basen.c engine/history.c \
+    engine/vector.c engine/distrib.c engine/extra.c engine/spreadsheet.c -o cw184 -lm
 ```
 
 A session looks like this:
@@ -166,7 +203,19 @@ calc> :solve x²+x=6
   L-R = 0
 ```
 
-Plain keyboard spellings work everywhere: `*` `/` `sqrt(` `pi` `^2` `integrate(` `deriv(` `sum(`. Type `:help` for all commands.
+Plain keyboard spellings work everywhere: `*` `/` `sqrt(` `pi` `^2` `integrate(` `deriv(` `sum(` `5in->cm`. Type `:help` for all commands, `:const` for the constants and `:units` for the unit conversions.
+
+The menu has all 13 apps. The spreadsheet in the terminal:
+
+```text
+menu> 12
+== Spreadsheet ==   columns A-J, rows 1-100
+sheet> A1=12
+sheet> B1=4
+sheet> C1==A1×B1
+sheet> :fill A2:A5 =A1+1
+sheet> J1==Sum(A1:A5)
+```
 
 ### Web version
 
@@ -177,6 +226,21 @@ To rebuild the engine after changing the C code, install [Emscripten](https://em
 ```bash
 make web        # compiles engine/*.c → web/engine.js (WebAssembly inside)
 ```
+
+`web/sw.js` (the service worker) keeps a copy of the files so the calculator opens offline. When you change a file in `web/`, raise `VERSION` at the top of `sw.js` so phones download the new copy.
+
+### Android app
+
+GitHub Actions builds it on every push ([`android.yml`](.github/workflows/android.yml)) and puts `Shafin-CW184.apk` on the Releases page. To build it yourself you need Node.js 22, JDK 21 and the Android SDK (Android Studio installs both):
+
+```bash
+npm install
+npx cap sync android              # copies web/ into the Android project
+cd android && ./gradlew assembleDebug
+# → android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+Or open the `android/` folder in Android Studio and press ▶. The APK is signed with a fixed debug key (`android/app/cw184-debug.keystore`, password `android`, like Android's own debug key) so new versions install over old ones. For the Play Store, sign with a private key instead.
 
 ---
 
@@ -189,13 +253,14 @@ make web        # compiles engine/*.c → web/engine.js (WebAssembly inside)
 | **EXE** / **SHIFT EXE** | calculate / show the answer as a decimal (≈) |
 | **FORMAT** | show the last answer as a fraction, decimal, engineering, prime factors or degrees-minutes-seconds |
 | **VARIABLE** / **SHIFT VARIABLE** | insert a variable / store Ans in one (`STO`) |
-| **FUNCTION** | ∫, d/dx, Σ, logₐb, hyperbolic, probability and numeric functions (in Base-N: change the base, logic operators) |
-| **CATALOG** | 16 scientific constants: c, h, G, g, electron mass, Avogadro … |
-| **TOOLS** | **CALC**, **SOLVE**, history; in Statistics: results, regression type, frequency column, estimates |
+| **FUNCTION** | ∫, d/dx, Σ, logₐb, hyperbolic, probability and numeric functions, plus each app's own (Matrix: det, Ref, Rref…; Vector: •, Angle, UnitV; Spreadsheet: Sum, Mean, Min, Max, cell letters; Base-N: bases and logic) |
+| **CATALOG** | 47 scientific constants in 6 groups, unit conversions, engineering symbols, all functions |
+| **TOOLS** | **CALC**, **SOLVE**, history; each app's extras (Statistics: regression, estimates; Spreadsheet: Fill, Copy & Paste, Auto Calc; Math Box: again, frequency view) |
 | **▲** | scroll back through earlier calculations |
-| **OK** | in Equation, Statistics and Matrix tables: solve / show results |
+| **OK** | in tables: solve / show results; on a matrix answer: open it in a scrollable grid; in the Spreadsheet: edit the cell |
+| **Tap** | menu items, app tiles and cells can be tapped; while editing a spreadsheet formula, tapping another cell types its name |
 
-You can also type on your keyboard: numbers, `+ - * / ^ ( ) ,`, **Enter** = EXE, **Backspace** = DEL, **Esc** = AC, `s c t` = sin cos tan, `l n r` = log ln √, `p` = π. Click any line of the history tape to use it again.
+You can also type on your keyboard: numbers, `+ - * / ^ ( ) ,`, **Enter** = EXE, **Backspace** = DEL, **Esc** = AC, `s c t` = sin cos tan, `l n r` = log ln √, `p` = π, and in the Spreadsheet `A`–`J`, `:` and `$`. Click any line of the history tape to use it again.
 
 ---
 
@@ -212,24 +277,46 @@ shafin_cw184/
 │   ├── numeric.c        ∫, d/dx, Σ, SOLVE, GCD, primes, n!
 │   ├── equation.c       linear systems and polynomials
 │   ├── stats.c          statistics, regression, merge sort
-│   ├── matrix.c         matrix arithmetic, determinant, inverse
+│   ├── matrix.c         matrices up to 10×10: determinant, inverse, Ref, Rref, rank
+│   ├── vector.c         dot and cross product, angle, unit vector
+│   ├── distrib.c        normal, binomial and Poisson distributions
+│   ├── spreadsheet.c    cells A1–J100, formulas, fill, copy, cycle detection
+│   ├── extra.c          inequalities, ratios, number tables, unit conversions
 │   ├── basen.c          number bases
 │   ├── history.c        history as a doubly linked list
 │   └── api.c            WebAssembly bridge (web version only)
 ├── cli/main.c           terminal version
-├── tests/test_engine.c  156 tests with known answers
+├── tests/test_engine.c  242 tests with known answers
 ├── web/                 the web calculator (index.html, style.css, app.js, engine.js, fonts/)
+│   ├── manifest.webmanifest   makes it installable as an app
+│   ├── sw.js            service worker: works offline
+│   └── icons/           app icons
+├── android/             the Android app project (Capacitor), built into an APK
+├── capacitor.config.json · package.json   settings for the Android build
 ├── cw184.cbp            Code::Blocks project
 ├── Makefile             make · make test · make web
 ├── .vscode/tasks.json   VS Code build task
-└── .github/workflows/   publishes web/ to GitHub Pages after running the tests
+└── .github/workflows/   pages.yml: tests, then GitHub Pages · android.yml: the APK
 ```
 
 ---
 
 ## ⚖️ Compared with the real fx-991CW
 
-This project covers the six apps above. It does not have the Spreadsheet, Table, Distribution, Vector, Ratio, Inequality and Math Box apps, unit conversions, or the textbook-style input (input is one line, like the calculator's "Line" input mode; answers are shown with stacked fractions). It has 16 scientific constants instead of 47.
+| | fx-991CW | Shafin CW184 |
+|---|---|---|
+| Apps | 13 | the same 13 |
+| Matrix | up to 4×4 | up to **10×10**, plus Ref, Rref, Rank, Trace |
+| Vector | 2 or 3 numbers | **2 to 10** |
+| Spreadsheet | A–E, 45 rows | **A–J, 100 rows**, kept after closing |
+| Simultaneous equations | up to 4 unknowns | up to **10** |
+| Polynomials, inequalities | degree 2–4 | degree **2–6** (inequalities from degree 1) |
+| Table | 45 rows (30 with g(x)) | **200 rows** |
+| Math Box | 1–3 dice or coins, 250 attempts | **1–6**, **1000** attempts |
+| Scientific constants | 47 | 47 (CODATA 2018) |
+| Unit conversions | about 40 | **73 units in 12 groups**, any unit to any unit in a group |
+| Input | textbook (MathI) or line | line input, with stacked fractions in the answers |
+| Not included | | the QR code feature and textbook-style input |
 
 ---
 
@@ -237,4 +324,4 @@ This project covers the six apps above. It does not have the Spreadsheet, Table,
 
 **Shafin Ahmed**, CSE, Daffodil International University · [GitHub](https://github.com/shafinahmedbd967-art)
 
-<sub>Inspired by the CASIO fx-991CW ClassWiz. This is an independent student project and is not affiliated with or endorsed by CASIO. Fonts: Archivo and Martian Mono (SIL Open Font License), a symbol subset of DejaVu Sans Mono; see <code>web/fonts/README.md</code>. The first version of this project (a single HTML page) is kept in <code>legacy/</code>.</sub>
+<sub>Inspired by the CASIO fx-991CW ClassWiz. This is an independent student project and is not affiliated with or endorsed by CASIO. Fonts: Archivo and Martian Mono (SIL Open Font License), a symbol subset of DejaVu Sans Mono; see <code>web/fonts/README.md</code>. The first version of this project (a single HTML page) is kept in <code>legacy/</code>. The Android app uses Capacitor (MIT License).</sub>

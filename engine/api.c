@@ -21,7 +21,7 @@
 extern int cw_pair_result;
 extern double cw_pair_a, cw_pair_b;
 
-static char   out[16384];
+static char   out[262144];   /* a full spreadsheet fits */
 static size_t used;
 static double buffer[1024];
 
@@ -115,6 +115,7 @@ EXPORT void cw_set(int key, int value)
     case 3: cw_settings.mixed  = value; break;
     case 4: cw_settings.polar  = value; break;
     case 5: cw_settings.base   = value; break;
+    case 6: cw_settings.eng_symbol = value; break;
     }
 }
 
@@ -131,9 +132,9 @@ static const char *value_json(const Value *v, CwApp app, OutFormat f)
     if (!fmt_value(v, f, t, sizeof t, &st)) return error_json(&st);
     begin();
     put("{\"ok\":1,\"kind\":");
-    if (v->kind == VAL_MAT) {
+    if (v->kind == VAL_MAT || v->kind == VAL_VEC) {
         char b[24];
-        put("\"mat\",\"rows\":");
+        put(v->kind == VAL_VEC ? "\"vec\",\"rows\":" : "\"mat\",\"rows\":");
         snprintf(b, sizeof b, "%d,\"cols\":%d", v->m.rows, v->m.cols);
         put(b);
         put(",\"cells\":");
@@ -173,11 +174,13 @@ EXPORT const char *cw_calc(const char *expr, int app)
     if (st.err != ERR_NONE) return error_json(&st);
     cw_ans = v;
     if (v.kind == VAL_MAT) cw_mats[4] = v.m;           /* MatAns */
+    if (v.kind == VAL_VEC) cw_vcts[4] = v.m;           /* VctAns */
     json = value_json(&v, (CwApp)app, OUT_STANDARD);
     {
         char t[CW_TEXT];
         CwStatus s2 = { ERR_NONE, -1 };
         if (v.kind == VAL_MAT) snprintf(t, sizeof t, "MatAns");
+        else if (v.kind == VAL_VEC) snprintf(t, sizeof t, "VctAns");
         else if (app == APP_BASEN) {
             long long n = 0;
             basen_check(v.z.re, &n);
@@ -282,7 +285,7 @@ EXPORT const char *cw_linear(int n)
     double aug[CW_MAT_MAX][CW_MAT_MAX + 1], x[CW_MAT_MAX];
     int i, j;
     EqResult r;
-    if (n < 2 || n > 4) { CwStatus st = { ERR_ARGUMENT, -1 }; return error_json(&st); }
+    if (n < 2 || n > CW_MAT_MAX) { CwStatus st = { ERR_ARGUMENT, -1 }; return error_json(&st); }
     for (i = 0; i < n; i++)
         for (j = 0; j <= n; j++) aug[i][j] = buffer[i * (n + 1) + j];
     r = eq_linear(n, aug, x);
@@ -306,7 +309,7 @@ static void put_cplx_text(Cplx z)
 
 EXPORT const char *cw_poly(int degree)
 {
-    Cplx roots[4];
+    Cplx roots[CW_POLY_MAX];
     double xs[2], ys[2];
     int kinds[2], n, k, i;
     n = eq_poly(degree, buffer, roots);
@@ -412,7 +415,7 @@ EXPORT void cw_matrix_set(int id, int rows, int cols)
 {
     Matrix m;
     int i, j;
-    if (id < 0 || id > 4 || rows < 0 || rows > 4 || cols < 0 || cols > 4) return;
+    if (id < 0 || id > 4 || rows < 0 || rows > CW_MAT_MAX || cols < 0 || cols > CW_MAT_MAX) return;
     memset(&m, 0, sizeof m);
     m.rows = rows;
     m.cols = cols;
@@ -473,6 +476,215 @@ EXPORT const char *cw_constants(void)
         put("{\"code\":"); put_str(cw_consts[i].code);
         put(",\"label\":"); put_str(cw_consts[i].label);
         put(",\"value\":"); put_num(cw_consts[i].value);
+        put("}");
+    }
+    put("]");
+    return out;
+}
+
+/* ---------------------------------------------------------------- Vector app */
+EXPORT void cw_vector_set(int id, int size)
+{
+    Matrix m;
+    int i;
+    if (id < 0 || id > 4 || size < 0 || size > CW_VEC_MAX) return;
+    memset(&m, 0, sizeof m);
+    m.rows = size ? 1 : 0;
+    m.cols = size;
+    for (i = 0; i < size; i++) m.a[0][i] = buffer[i];
+    cw_vcts[id] = m;
+}
+
+EXPORT const char *cw_vector_get(int id)
+{
+    char b[32];
+    int i;
+    begin();
+    if (id < 0 || id > 4) { put("null"); return out; }
+    snprintf(b, sizeof b, "{\"size\":%d,\"cells\":", cw_vcts[id].cols);
+    put(b);
+    put_matrix(&cw_vcts[id]);
+    put(",\"values\":[");
+    for (i = 0; i < cw_vcts[id].cols; i++) { if (i) put(","); put_num(cw_vcts[id].a[0][i]); }
+    put("]}");
+    return out;
+}
+
+/* ---------------------------------------------------------------- Distribution app */
+/* buffer holds the x values (a list of up to 45, or 1). p1..p3 are the parameters:
+ *   Normal PD: σ, µ            Normal CD: lower, upper, σ, µ in buffer[0..1] + p1, p2
+ *   Inverse Normal: area list, σ, µ, tail     Binomial: N, p    Poisson: λ            */
+EXPORT const char *cw_dist(int type, int n, double p1, double p2, double p3)
+{
+    CwStatus st = { ERR_NONE, -1 };
+    int i;
+    if (n < 1 || n > 45) { st.err = ERR_RANGE; return error_json(&st); }
+    begin();
+    put("{\"ok\":1,\"values\":[");
+    for (i = 0; i < n; i++) {
+        double x = buffer[i], r = 0;
+        switch ((DistType)type) {
+        case DIST_NORMAL_PD:   if (p1 <= 0) st.err = ERR_MATH; else r = dist_normal_pd(x, p2, p1); break;
+        case DIST_NORMAL_CD:
+            if (p1 <= 0 || buffer[45 + i] < x) st.err = ERR_MATH;
+            else r = dist_normal_cd(x, buffer[45 + i], p2, p1);
+            break;
+        case DIST_INV_NORMAL:  r = dist_inv_normal(x, p2, p1, (int)p3, &st); break;
+        case DIST_BINOMIAL_PD: r = dist_binomial_pd(x, p1, p2, &st); break;
+        case DIST_BINOMIAL_CD: r = dist_binomial_cd(x, p1, p2, &st); break;
+        case DIST_POISSON_PD:  r = dist_poisson_pd(x, p1, &st); break;
+        case DIST_POISSON_CD:  r = dist_poisson_cd(x, p1, &st); break;
+        default: st.err = ERR_ARGUMENT;
+        }
+        if (st.err != ERR_NONE) return error_json(&st);
+        if (i) put(",");
+        put("{\"x\":"); put_dec_text(x);
+        put(",\"p\":"); put_dec_text(r);
+        put(",\"re\":"); put_num(r);
+        if (type == DIST_INV_NORMAL && (int)p3 == 2) {      /* centre: both ends */
+            put(",\"lo\":"); put_dec_text(2 * p2 - r);
+        }
+        put("}");
+    }
+    put("]}");
+    return out;
+}
+
+/* ---------------------------------------------------------------- Inequality app */
+static void put_bound(double v) { char t[CW_TEXT]; Value x = val_real(v); CwStatus s = { ERR_NONE, -1 }; fmt_value(&x, OUT_STANDARD, t, sizeof t, &s); put_str(t); }
+
+EXPORT const char *cw_ineq(int degree, int type)
+{
+    CwStatus st = { ERR_NONE, -1 };
+    Interval iv[CW_POLY_MAX + 1];
+    int all = 0, k, i;
+    char b[64];
+    k = ineq_solve(degree, buffer, (IneqType)type, iv, CW_POLY_MAX + 1, &all, &st);
+    if (st.err != ERR_NONE) return error_json(&st);
+    begin();
+    snprintf(b, sizeof b, "{\"ok\":1,\"all\":%d,\"parts\":[", all);
+    put(b);
+    for (i = 0; i < k; i++) {
+        if (i) put(",");
+        snprintf(b, sizeof b, "{\"loInf\":%d,\"hiInf\":%d,\"loClosed\":%d,\"hiClosed\":%d",
+                 iv[i].lo_inf, iv[i].hi_inf, iv[i].lo_closed, iv[i].hi_closed);
+        put(b);
+        put(",\"lo\":"); if (iv[i].lo_inf) put("null"); else put_bound(iv[i].lo);
+        put(",\"hi\":"); if (iv[i].hi_inf) put("null"); else put_bound(iv[i].hi);
+        put(",\"loNum\":"); put_num(iv[i].lo_inf ? NAN : iv[i].lo);
+        put(",\"hiNum\":"); put_num(iv[i].hi_inf ? NAN : iv[i].hi);
+        put("}");
+    }
+    put("]}");
+    return out;
+}
+
+/* ---------------------------------------------------------------- Ratio app */
+EXPORT const char *cw_ratio(double a, double b, double cd, int unknown)
+{
+    CwStatus st = { ERR_NONE, -1 };
+    double x = ratio_solve(a, b, cd, unknown, &st);
+    if (st.err != ERR_NONE) return error_json(&st);
+    cw_vars[VAR_X] = val_real(x);
+    begin();
+    put("{\"ok\":1,\"x\":"); put_real_text(x);
+    put(",\"re\":"); put_num(x);
+    put("}");
+    return out;
+}
+
+/* ---------------------------------------------------------------- Table app */
+EXPORT const char *cw_table(const char *f, const char *g, double start, double end, double step)
+{
+    static double xs[TABLE_MAX], fx[TABLE_MAX], gx[TABLE_MAX];
+    static int fo[TABLE_MAX], go[TABLE_MAX];
+    CwStatus st = { ERR_NONE, -1 };
+    int n = table_make(f, g, start, end, step, xs, fx, gx, fo, go, &st), i;
+    if (st.err != ERR_NONE) return error_json(&st);
+    begin();
+    put("{\"ok\":1,\"rows\":[");
+    for (i = 0; i < n; i++) {
+        if (i) put(",");
+        put("["); put_dec_text(xs[i]);
+        put(","); if (f && f[0]) { if (fo[i]) put_dec_text(fx[i]); else put_str("ERROR"); } else put("null");
+        put(","); if (g && g[0]) { if (go[i]) put_dec_text(gx[i]); else put_str("ERROR"); } else put("null");
+        put(",");  put_num(xs[i]);
+        put(",");  if (f && f[0] && fo[i]) put_num(fx[i]); else put("null");
+        put(",");  if (g && g[0] && go[i]) put_num(gx[i]); else put("null");
+        put("]");
+    }
+    put("]}");
+    return out;
+}
+
+/* ---------------------------------------------------------------- Spreadsheet app */
+static const char *ss_status(int ok, CwStatus *st)
+{
+    if (!ok) return error_json(st);
+    begin();
+    put("{\"ok\":1}");
+    return out;
+}
+
+EXPORT const char *cw_ss_set(int r, int c, const char *text)
+{
+    CwStatus st = { ERR_NONE, -1 };
+    return ss_status(ss_set(r, c, text, &st), &st);
+}
+
+EXPORT const char *cw_ss_fill(const char *text, int r0, int c0, int r1, int c1)
+{
+    CwStatus st = { ERR_NONE, -1 };
+    return ss_status(ss_fill(text, r0, c0, r1, c1, &st), &st);
+}
+
+EXPORT const char *cw_ss_copy(int fr, int fc, int tr, int tc, int cut)
+{
+    CwStatus st = { ERR_NONE, -1 };
+    return ss_status(ss_copy(fr, fc, tr, tc, cut, &st), &st);
+}
+
+EXPORT void cw_ss_recalc(void) { ss_recalc(); }
+EXPORT void cw_ss_clear(void)  { ss_clear(); }
+
+/* every cell that isn't empty: [row, col, text, shown value or error] */
+EXPORT const char *cw_ss_get(void)
+{
+    int r, c, first = 1;
+    char b[32];
+    begin();
+    put("[");
+    for (r = 0; r < SS_ROWS; r++)
+        for (c = 0; c < SS_COLS; c++) {
+            Cell *cell = &ss_cells[r][c];
+            if (cell->kind == CELL_EMPTY) continue;
+            if (!first) put(",");
+            first = 0;
+            snprintf(b, sizeof b, "[%d,%d,", r, c);
+            put(b);
+            put_str(cell->text);
+            put(",");
+            if (cell->err != ERR_NONE) put_str(cw_error_text(cell->err));
+            else put_dec_text(cell->value);
+            put(",");
+            put_num(cell->err != ERR_NONE ? NAN : cell->value);
+            put("]");
+        }
+    put("]");
+    return out;
+}
+
+/* ---------------------------------------------------------------- units */
+EXPORT const char *cw_units_list(void)
+{
+    int i;
+    begin();
+    put("[");
+    for (i = 0; i < cw_unit_count; i++) {
+        if (i) put(",");
+        put("{\"code\":"); put_str(cw_units[i].code);
+        put(",\"name\":"); put_str(cw_units[i].name);
+        put(",\"group\":"); put_str(cw_units[i].group);
         put("}");
     }
     put("]");

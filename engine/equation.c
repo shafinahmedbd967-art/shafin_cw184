@@ -1,10 +1,10 @@
 /*
  * equation.c - the Equation app.
  *
- *  - Simultaneous linear equations with 2, 3 or 4 unknowns:
+ *  - Simultaneous linear equations with 2 to 10 unknowns (the real one: 4):
  *    Gaussian elimination with partial pivoting.
- *  - Polynomial equations of degree 2, 3 and 4:
- *    the quadratic formula, and the Durand–Kerner method for degree 3 and 4
+ *  - Polynomial equations of degree 2 to 6 (the real one: 4):
+ *    the quadratic formula, and the Durand–Kerner method for degree 3 and up
  *    (finds all roots at once, including complex ones).
  */
 #include "cw.h"
@@ -123,8 +123,8 @@ static int quadratic(double a, double b, double c, Cplx roots[])
  * together with  z_k ← z_k − p(z_k) / Π (z_k − z_j). */
 static int durand_kerner(int degree, const double c[], Cplx roots[])
 {
-    double monic[5];
-    Cplx z[4], seed = { 0.4, 0.9 };
+    double monic[CW_POLY_MAX + 1];
+    Cplx z[CW_POLY_MAX], seed = { 0.4, 0.9 };
     int i, j, it;
 
     for (i = 0; i <= degree; i++) monic[i] = c[i] / c[0];
@@ -150,7 +150,7 @@ static int durand_kerner(int degree, const double c[], Cplx roots[])
         for (it = 0; it < 5; it++) {
             Cplx p = poly_at(degree, monic, z[i]), d = { 0, 0 }, one = { 1, 0 };
             int k, ok = 1;
-            double dc[5];
+            double dc[CW_POLY_MAX + 1];
             for (k = 0; k < degree; k++) dc[k] = monic[k] * (degree - k);
             d = poly_at(degree - 1, dc, z[i]);
             (void)one;
@@ -169,7 +169,8 @@ static int durand_kerner(int degree, const double c[], Cplx roots[])
 int eq_poly(int degree, const double coef[], Cplx roots[])
 {
     int n;
-    if (degree < 2 || degree > 4 || coef[0] == 0) return -1;
+    if (degree < 1 || degree > CW_POLY_MAX || coef[0] == 0) return -1;
+    if (degree == 1) { roots[0].re = clean(-coef[1] / coef[0]); roots[0].im = 0; return 1; }
     if (degree == 2) n = quadratic(coef[0], coef[1], coef[2], roots);
     else             n = durand_kerner(degree, coef, roots);
     if (degree > 2) sort_roots(roots, n);

@@ -11,7 +11,7 @@
 #include <string.h>
 #include <stdlib.h>
 
-Settings cw_settings = { ANG_DEG, FMT_NORM, 0, 0, 0, 10 };
+Settings cw_settings = { ANG_DEG, FMT_NORM, 0, 0, 0, 10, 0 };
 
 const char *cw_error_text(CwError e)
 {
@@ -24,6 +24,9 @@ const char *cw_error_text(CwError e)
     case ERR_ARGUMENT:   return "Argument ERROR";
     case ERR_CANT_SOLVE: return "Can't Solve";
     case ERR_TIME:       return "Time Out";
+    case ERR_RANGE:      return "Range ERROR";
+    case ERR_VARIABLE:   return "Variable ERROR";
+    case ERR_CIRCULAR:   return "Circular ERROR";
     }
     return "ERROR";
 }
@@ -82,6 +85,15 @@ Value val_matrix(const Matrix *m)
     v.den = 1;
     return v;
 }
+
+Value val_vector(const Matrix *m)
+{
+    Value v = val_matrix(m);
+    v.kind = VAL_VEC;
+    return v;
+}
+
+static int is_arr(const Value *v) { return v->kind == VAL_MAT || v->kind == VAL_VEC; }
 
 int val_is_real(const Value *v)
 {
@@ -223,10 +235,13 @@ static int matrix_error(CwStatus *st)
 Value val_add(Value a, Value b, CwStatus *st)
 {
     long long n, d;
-    if (a.kind == VAL_MAT || b.kind == VAL_MAT) {
+    if (is_arr(&a) || is_arr(&b)) {
         Matrix r;
+        Value out;
         if (a.kind != b.kind || !mat_add(&a.m, &b.m, &r, +1)) { matrix_error(st); return a; }
-        return val_matrix(&r);
+        out = val_matrix(&r);
+        out.kind = a.kind;
+        return out;
     }
     if (a.exact && b.exact && frac_add(a.num, a.den, b.num, b.den, &n, &d))
         return val_frac(n, d);
@@ -235,10 +250,13 @@ Value val_add(Value a, Value b, CwStatus *st)
 
 Value val_neg(Value a)
 {
-    if (a.kind == VAL_MAT) {
+    if (is_arr(&a)) {
         Matrix r;
+        ValKind k = a.kind;
         mat_scale(&a.m, -1.0, &r);
-        return val_matrix(&r);
+        a = val_matrix(&r);
+        a.kind = k;
+        return a;
     }
     a.z.re = -a.z.re;
     a.z.im = -a.z.im;
@@ -249,17 +267,27 @@ Value val_neg(Value a)
 
 Value val_sub(Value a, Value b, CwStatus *st)
 {
-    if (a.kind == VAL_MAT && b.kind == VAL_MAT) {
-        Matrix r;
-        if (!mat_add(&a.m, &b.m, &r, -1)) { matrix_error(st); return a; }
-        return val_matrix(&r);
-    }
     return val_add(a, val_neg(b), st);
 }
 
 Value val_mul(Value a, Value b, CwStatus *st)
 {
     long long n, d;
+    if (a.kind == VAL_VEC || b.kind == VAL_VEC) {
+        Matrix r;
+        if (a.kind == VAL_VEC && b.kind == VAL_VEC) {       /* VctA × VctB: cross product */
+            if (!vec_cross(&a.m, &b.m, &r)) { matrix_error(st); return a; }
+        } else if (a.kind == VAL_MAT || b.kind == VAL_MAT) {
+            matrix_error(st); return a;
+        } else if (a.kind == VAL_VEC) {
+            if (!val_is_real(&b)) { st->err = ERR_MATH; return a; }
+            mat_scale(&a.m, b.z.re, &r);
+        } else {
+            if (!val_is_real(&a)) { st->err = ERR_MATH; return b; }
+            mat_scale(&b.m, a.z.re, &r);
+        }
+        return val_vector(&r);
+    }
     if (a.kind == VAL_MAT || b.kind == VAL_MAT) {
         Matrix r;
         if (a.kind == VAL_MAT && b.kind == VAL_MAT) {
@@ -283,12 +311,15 @@ Value val_div(Value a, Value b, CwStatus *st)
     int ok = 1;
     long long n, d;
     Cplx r;
-    if (b.kind == VAL_MAT) { st->err = ERR_MATH; return a; }
-    if (a.kind == VAL_MAT) {
+    if (is_arr(&b)) { st->err = ERR_MATH; return a; }
+    if (is_arr(&a)) {
         Matrix m;
+        Value out;
         if (!val_is_real(&b) || b.z.re == 0.0) { st->err = ERR_MATH; return a; }
         mat_scale(&a.m, 1.0 / b.z.re, &m);
-        return val_matrix(&m);
+        out = val_matrix(&m);
+        out.kind = a.kind;
+        return out;
     }
     if (b.z.re == 0.0 && b.z.im == 0.0) { st->err = ERR_MATH; return a; }
     if (a.exact && b.exact && frac_mul(a.num, a.den, b.den, b.num, &n, &d))
@@ -303,7 +334,7 @@ Value val_pow(Value a, Value b, CwStatus *st)
     int ok = 1;
     Cplx r;
 
-    if (b.kind == VAL_MAT) { st->err = ERR_MATH; return a; }
+    if (is_arr(&b) || a.kind == VAL_VEC) { st->err = ERR_MATH; return a; }
     if (a.kind == VAL_MAT) {
         /* matrix powers: only whole numbers, square matrices */
         Matrix acc, base = a.m;
@@ -434,8 +465,9 @@ void fmt_real(double x, char *out, size_t n)
         snprintf(out, n, "%.*f", cw_settings.digits, x);
         return;
     }
-    /* Norm 1: scientific notation for |x| < 0.01 or |x| >= 10^10 */
-    if (ax >= 1e10 || ax < 1e-2) { fmt_sci(x, 10, 0, out, n); return; }
+    /* Norm 1: scientific notation for |x| < 0.01 or |x| >= 10^10
+     * Norm 2: scientific notation for |x| < 10^-9 or |x| >= 10^10 */
+    if (ax >= 1e10 || ax < (cw_settings.numfmt == FMT_NORM2 ? 1e-9 : 1e-2)) { fmt_sci(x, 10, 0, out, n); return; }
     {
         /* 10 significant digits in total */
         int int_digits = (int)floor(log10(ax)) + 1;   /* 0.0159 -> -1 */
@@ -458,6 +490,12 @@ static void fmt_eng(double x, char *out, size_t n)
     m *= pow(10, shift);
     snprintf(out, n, "%.*f", 9 - shift, m);
     trim_zeros(out);
+    if (cw_settings.eng_symbol && e >= -15 && e <= 18) {
+        /* engineering symbols: f p n μ m (none) k M G T P E */
+        static const char *SYM[] = { "f", "p", "n", "μ", "m", "", "k", "M", "G", "T", "P", "E" };
+        strncat(out, SYM[(e + 15) / 3], n - strlen(out) - 1);
+        return;
+    }
     append_exponent(out, n, e);
 }
 
@@ -477,7 +515,7 @@ int to_fraction(double x, long long *num, long long *den)
         q2 = (long long)a * q1 + q0;
         if (q2 > 1000000000LL) break;
         p0 = p1; q0 = q1; p1 = p2; q1 = q2;
-        if (fabs((double)p1 / (double)q1 - v) <= 1e-12 * fmax(1.0, v)) {
+        if (fabs((double)p1 / (double)q1 - v) <= 1e-12 * v) {
             char t[48];
             /* like the real calculator: the fraction must fit in 10 digits */
             snprintf(t, sizeof t, "%lld%lld", p1, q1);
@@ -522,7 +560,7 @@ static int recover_fraction(double x, long long *num, long long *den)
 static void fmt_part(double x, int standard, char *out, size_t n)
 {
     long long p, q;
-    if (standard && cw_settings.numfmt == FMT_NORM && recover_fraction(x, &p, &q) && q != 1) {
+    if (standard && (cw_settings.numfmt == FMT_NORM || cw_settings.numfmt == FMT_NORM2) && recover_fraction(x, &p, &q) && q != 1) {
         fmt_fraction(p, q, 0, out, n);
         return;
     }
@@ -576,7 +614,7 @@ int fmt_value(const Value *v, OutFormat f, char *out, size_t n, CwStatus *st)
     long long p, q;
     double x = v->z.re;
 
-    if (v->kind == VAL_MAT) return fmt_matrix(&v->m, out, n);
+    if (is_arr(v)) return fmt_matrix(&v->m, out, n);
 
     if (v->z.im != 0.0 || f == OUT_RECT || f == OUT_POLAR) {
         int polar = (f == OUT_POLAR) || (f != OUT_RECT && cw_settings.polar);
@@ -588,7 +626,7 @@ int fmt_value(const Value *v, OutFormat f, char *out, size_t n, CwStatus *st)
     case OUT_STANDARD:
         if (v->exact) {
             fmt_fraction(v->num, v->den, cw_settings.mixed, out, n);
-        } else if (cw_settings.numfmt == FMT_NORM && recover_fraction(x, &p, &q)) {
+        } else if ((cw_settings.numfmt == FMT_NORM || cw_settings.numfmt == FMT_NORM2) && recover_fraction(x, &p, &q)) {
             fmt_fraction(p, q, cw_settings.mixed, out, n);
         } else {
             fmt_real(x, out, n);

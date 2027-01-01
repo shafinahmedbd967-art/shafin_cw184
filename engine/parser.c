@@ -25,6 +25,7 @@
 Value  cw_vars[VAR_COUNT];
 Value  cw_ans;
 Matrix cw_mats[5];
+Matrix cw_vcts[5];
 
 static const char *VAR_NAMES[VAR_COUNT] = { "A", "B", "C", "D", "E", "F", "x", "y", "z" };
 const char *cw_var_name(int i) { return (i >= 0 && i < VAR_COUNT) ? VAR_NAMES[i] : "?"; }
@@ -69,7 +70,7 @@ static int priority(const Token *t)
     case OP_OR: case OP_XOR: case OP_XNOR: return 1;
     case OP_AND:                           return 2;
     case OP_ADD: case OP_SUB:              return 3;
-    case OP_MUL: case OP_DIV:              return 4;
+    case OP_MUL: case OP_DIV: case OP_DOT: return 4;
     case OP_NPR: case OP_NCR: case OP_ANGLE: return 5;
     case OP_IMPMUL:                        return 6;
     case OP_POW:                           return 8;
@@ -82,14 +83,14 @@ static int right_assoc(const Token *t) { return t->type == T_OP && t->id == OP_P
 /* tokens that end a value (a number, a variable, a closing bracket ...) */
 static int ends_value(TokType t)
 {
-    return t == T_NUM || t == T_VAR || t == T_ANS || t == T_MAT || t == T_CONST ||
+    return t == T_NUM || t == T_VAR || t == T_ANS || t == T_MAT || t == T_VCT || t == T_CONST ||
            t == T_RAN || t == T_RPAREN || t == T_POSTFIX;
 }
 
 /* tokens that start a value */
 static int starts_value(const Token *t)
 {
-    return t->type == T_NUM || t->type == T_VAR || t->type == T_ANS || t->type == T_MAT ||
+    return t->type == T_NUM || t->type == T_VAR || t->type == T_ANS || t->type == T_MAT || t->type == T_VCT ||
            t->type == T_CONST || t->type == T_RAN || t->type == T_FUNC ||
            t->type == T_LPAREN || (t->type == T_PREFIX && t->id != PRE_NEG);
 }
@@ -171,8 +172,9 @@ static int compile(const char *src, CwApp app, Program *p, CwStatus *st)
         }
 
         switch (t.type) {
-        case T_NUM: case T_VAR: case T_ANS: case T_MAT: case T_CONST: case T_RAN:
+        case T_NUM: case T_VAR: case T_ANS: case T_MAT: case T_VCT: case T_CONST: case T_RAN:
             if (t.type == T_MAT && app != APP_MATRIX) { st->err = ERR_SYNTAX; st->pos = t.pos; return 0; }
+            if (t.type == T_VCT && app != APP_VECTOR) { st->err = ERR_SYNTAX; st->pos = t.pos; return 0; }
             if (t.type == T_NUM && app != APP_BASEN)
                 decimal_fraction(src + t.pos, t.len, &t.fnum, &t.fden);
             if (!queue_push(p, t, st)) return 0;
@@ -450,7 +452,7 @@ static Value call_function(const Program *p, const Token *f, Value *args, CwApp 
 
     case F_SQRT: {
         Value r;
-        if (a.kind == VAL_MAT) { st->err = ERR_MATH; return a; }
+        if (a.kind != VAL_NUM) { st->err = ERR_MATH; return a; }
         if (exact_root(&a, 2, &r)) return r;
         if (a.z.im != 0 || x < 0) {
             Cplx c;
@@ -478,7 +480,14 @@ static Value call_function(const Program *p, const Token *f, Value *args, CwApp 
     }
 
     case F_ABS:
-        if (a.kind == VAL_MAT) { st->err = ERR_MATH; return a; }
+        if (a.kind == VAL_VEC) return val_real(vec_norm(&a.m));     /* |VctA| = length */
+        if (a.kind == VAL_MAT) {                                     /* Abs(MatA): each cell */
+            Matrix m = a.m;
+            int r, c;
+            for (r = 0; r < m.rows; r++)
+                for (c = 0; c < m.cols; c++) m.a[r][c] = fabs(m.a[r][c]);
+            return val_matrix(&m);
+        }
         if (a.z.im != 0) return val_real(c_abs(a.z));
         if (a.exact) return val_frac(llabs(a.num), a.den);
         return val_real(fabs(x));
@@ -562,6 +571,37 @@ static Value call_function(const Program *p, const Token *f, Value *args, CwApp 
         return val_matrix(&m);
     }
 
+    case F_REF: case F_RREF: {
+        Matrix m;
+        if (a.kind != VAL_MAT) { st->err = ERR_MATH; return a; }
+        mat_ref(&a.m, &m, f->id == F_RREF);
+        return val_matrix(&m);
+    }
+    case F_RANK:
+        if (a.kind != VAL_MAT) { st->err = ERR_MATH; return a; }
+        return val_real(mat_rank(&a.m));
+    case F_TRACE: {
+        double tr;
+        if (a.kind != VAL_MAT) { st->err = ERR_MATH; return a; }
+        if (!mat_trace(&a.m, &tr)) { st->err = ERR_DIMENSION; return a; }
+        return val_real(tr);
+    }
+    case F_ANGLE: {
+        double r;
+        if (a.kind != VAL_VEC || args[1].kind != VAL_VEC) { st->err = ERR_MATH; return a; }
+        if (args[0].m.cols != args[1].m.cols) { st->err = ERR_DIMENSION; return a; }
+        if (!vec_angle(&args[0].m, &args[1].m, &r)) { st->err = ERR_MATH; return a; }
+        r = from_radians(r);
+        if (fabs(r - round(r)) < 1e-9) r = round(r);
+        return val_real(r);
+    }
+    case F_UNITV: {
+        Matrix m;
+        if (a.kind != VAL_VEC) { st->err = ERR_MATH; return a; }
+        if (!vec_unit(&a.m, &m)) { st->err = ERR_MATH; return a; }
+        return val_vector(&m);
+    }
+
     case F_CONJ: return val_cplx(a.z.re, -a.z.im);
     case F_ARG:  return val_real(snap(from_radians(c_arg(a.z))));
     case F_REP:  return val_real(a.z.re);
@@ -600,6 +640,12 @@ static Value postfix(const Token *t, Value a, CwStatus *st)
         return val_real(r);
     }
     case POST_PERCENT: return val_div(a, val_real(100), st);
+    case POST_CONVERT: {
+        double r;
+        if (!need_real(&a, st)) return a;
+        if (!unit_convert(a.z.re, t->u_from, t->u_to, &r)) { st->err = ERR_MATH; return a; }
+        return val_real(r);
+    }
     case POST_DEGREE:
         if (!need_real(&a, st)) return a;
         if (cw_settings.angle == ANG_RAD) return val_real(a.z.re * M_PI / 180.0);
@@ -657,6 +703,12 @@ static Value binary(int op, Value a, Value b, CwApp app, CwStatus *st)
             return val_cplx(r * trig(F_COS, t, st), r * trig(F_SIN, t, st));
         return val_cplx(snap(r * cos(t)), snap(r * sin(t)));
     }
+    case OP_DOT: {                       /* VctA • VctB */
+        double d;
+        if (a.kind != VAL_VEC || b.kind != VAL_VEC) { st->err = ERR_SYNTAX; return a; }
+        if (!vec_dot(&a.m, &b.m, &d)) { st->err = ERR_DIMENSION; return a; }
+        return val_real(d);
+    }
     case OP_AND: case OP_OR: case OP_XOR: case OP_XNOR:
         st->err = ERR_SYNTAX;
         return a;
@@ -684,6 +736,10 @@ static Value run(const Program *p, CwApp app, CwStatus *st)
         case T_MAT:
             if (cw_mats[t->id].rows == 0) { st->err = ERR_DIMENSION; st->pos = t->pos; break; }
             stack[top++] = val_matrix(&cw_mats[t->id]);
+            break;
+        case T_VCT:
+            if (cw_vcts[t->id].cols == 0) { st->err = ERR_DIMENSION; st->pos = t->pos; break; }
+            stack[top++] = val_vector(&cw_vcts[t->id]);
             break;
         case T_RAN:
             stack[top++] = val_real(floor((double)rand() / ((double)RAND_MAX + 1.0) * 1000.0) / 1000.0);
@@ -765,6 +821,7 @@ static Value evaluate(const char *src, CwApp app, CwStatus *st)
         st->err = ERR_MATH;
     }
     if (r.kind == VAL_MAT && app != APP_MATRIX) st->err = ERR_SYNTAX;
+    if (r.kind == VAL_VEC && app != APP_VECTOR) st->err = ERR_SYNTAX;
     return r;
 }
 
@@ -804,5 +861,6 @@ void cw_reset(void)
     for (i = 0; i < VAR_COUNT; i++) cw_vars[i] = val_real(0);
     cw_ans = val_real(0);
     memset(cw_mats, 0, sizeof cw_mats);
+    memset(cw_vcts, 0, sizeof cw_vcts);
     hist_clear();
 }

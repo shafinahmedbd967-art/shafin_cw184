@@ -7,14 +7,15 @@
       "command": "gcc",
       "args": ["-std=c99", "-O2", "-Wall", "cli/main.c", "engine/value.c", "engine/lexer.c", "engine/parser.c",
                "engine/numeric.c", "engine/equation.c", "engine/stats.c", "engine/matrix.c", "engine/basen.c",
-               "engine/history.c", "-o", "cw184", "-lm"],
+               "engine/history.c", "engine/vector.c", "engine/distrib.c", "engine/extra.c",
+               "engine/spreadsheet.c", "-o", "cw184", "-lm"],
       "group": { "kind": "build", "isDefault": true },
       "problemMatcher": ["$gcc"]
     },
     {
       "label": "Run engine tests",
       "type": "shell",
-      "command": "gcc -std=c99 -O2 engine/value.c engine/lexer.c engine/parser.c engine/numeric.c engine/equation.c engine/stats.c engine/matrix.c engine/basen.c engine/history.c tests/test_engine.c -o test_engine -lm && ./test_engine",
+      "command": "gcc -std=c99 -O2 engine/value.c engine/lexer.c engine/parser.c engine/numeric.c engine/equation.c engine/stats.c engine/matrix.c engine/basen.c engine/history.c engine/vector.c engine/distrib.c engine/extra.c engine/spreadsheet.c tests/test_engine.c -o test_engine -lm && ./test_engine",
       "group": "test",
       "problemMatcher": ["$gcc"]
     }

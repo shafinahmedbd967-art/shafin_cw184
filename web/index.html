@@ -2,10 +2,17 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Shafin CW184 · scientific calculator in C</title>
-<meta name="description" content="A scientific calculator whose engine is written in C and runs in the browser as WebAssembly: fractions, calculus, equations, statistics, matrices, complex numbers and Base-N.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231E3640'/%3E%3Crect x='6' y='6' width='20' height='8' rx='2' fill='%23C8D3C5'/%3E%3Ccircle cx='10' cy='20' r='2.4' fill='%23ECEAE4'/%3E%3Ccircle cx='16' cy='20' r='2.4' fill='%23ECEAE4'/%3E%3Ccircle cx='22' cy='20' r='2.4' fill='%23F2C230'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#1E3640">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CW184">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="description" content="A scientific calculator whose engine is written in C and runs in the browser as WebAssembly: 13 apps including a 10×10 matrix, an A–J spreadsheet, distributions, tables, equations and statistics. Installs on your phone and works offline.">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -48,7 +55,9 @@
   <aside class="side">
     <h1>A scientific calculator, built in C</h1>
     <p class="lede">The keys are HTML, but every answer comes from a calculator engine written in C99 and compiled to WebAssembly. It runs here in your browser, and the same code runs in a terminal.</p>
-    <p class="lede">It has six apps: Calculate, Complex, Base-N, Matrix, Equation and Statistics. Press <kbd>HOME</kbd> to switch.</p>
+    <p class="lede">It has the 13 apps of the fx-991CW, with more room: matrices up to 10×10, a spreadsheet from A to J with 100 rows, equations with 10 unknowns, polynomials up to degree 6 and tables with 200 rows. Press <kbd>HOME</kbd> to switch.</p>
+    <button class="install" id="install" type="button" hidden>Install as an app</button>
+    <p class="install-note">On a phone: open this page in Chrome, then <b>⋮ → Install app</b> (iPhone: Share → Add to Home Screen), or <a href="https://github.com/shafinahmedbd967-art/shafin_cw184/releases/latest">download the Android app</a>. Both work offline.</p>
 
     <div class="tape">
       <div class="tape-head">
@@ -69,6 +78,7 @@
         <dt>l n r</dt><dd>log ln √</dd>
         <dt>p</dt><dd>π</dd>
         <dt>x y z A–F</dt><dd>variables</dd>
+        <dt>A–J : $</dt><dd>cell names in the Spreadsheet</dd>
         <dt>^ ! % ( ) ,</dt><dd>as typed</dd>
         <dt>=</dt><dd>equals sign for SOLVE</dd>
       </dl>
