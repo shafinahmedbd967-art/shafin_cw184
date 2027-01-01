@@ -173,6 +173,7 @@ body { margin: 0; font: 400 16px/1.5 var(--sans); }
 .cells th.corner, .cells th.more-col, .cells td.more-col { width: 14px; border: 0; color: var(--lcd-dim); font-size: 9px; padding: 0; }
 .cells td.rowhead.label { width: auto; min-width: 46%; text-align: left; font-size: 12px; color: var(--lcd-ink); padding-right: 8px; }
 .cells.form td:not(.rowhead) { font-size: 13px; }
+.cells td.rowhead.wide, .cells th.corner.wide { width: 30px; }
 .cells.sheet th { font-size: 10px; }
 .cells.sheet th.on, .cells.sheet td.rowhead.on { color: var(--lcd-ink); text-decoration: underline; text-underline-offset: 2px; }
 .cells.sheet th.corner { width: 26px; }
@@ -185,11 +186,11 @@ body { margin: 0; font: 400 16px/1.5 var(--sans); }
 
 /* results lists */
 .res { list-style: none; margin: 0; padding: 0; flex: 1; min-height: 0; overflow: hidden; }
-.res li { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; padding: 1px 3px; }
+.res li { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; padding: 1px 3px; height: 23px; align-items: center; }
 .res li .v { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .res li.sel { background: var(--lcd-ink); color: var(--lcd); }
 .res li.note { color: var(--lcd-dim); font-size: 11px; }
-.res li.line { font: 600 17px var(--mono); padding: 3px 4px; }
+.res li.line { font: 600 17px var(--mono); padding: 3px 4px; height: 28px; }
 
 /* matrix result */
 .mat { display: inline-grid; gap: 1px 12px; border-left: 2px solid; border-right: 2px solid; padding: 1px 6px; font-size: 14px; }

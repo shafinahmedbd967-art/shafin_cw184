@@ -14,14 +14,15 @@
 <p align="center">
   <img alt="C99" src="https://img.shields.io/badge/C-C99-00599C?logo=c&logoColor=white">
   <img alt="WebAssembly" src="https://img.shields.io/badge/WebAssembly-Emscripten-654FF0?logo=webassembly&logoColor=white">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-242_passing-2ea043">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-253_passing-2ea043">
   <img alt="Apps" src="https://img.shields.io/badge/apps-13-F2C230">
   <img alt="Works offline" src="https://img.shields.io/badge/PWA-works_offline-5A0FC8?logo=pwa&logoColor=white">
   <img alt="Platforms" src="https://img.shields.io/badge/runs_on-Android_·_Windows_·_Linux_·_macOS_·_browser-1E3640">
 </p>
 
+<!-- VIDEO: on GitHub, edit this file, delete the <p> block below and drag media/Shafin-CW184-launch.mp4 into its place. GitHub then shows a video player here. -->
 <p align="center">
-  <img src="screenshots/web.png" alt="The web calculator: a petrol-blue calculator with a history of calculations, next to a history tape and an Install as an app button" width="860">
+  <a href="media/Shafin-CW184-launch.mp4"><img src="screenshots/video-poster.jpg" alt="Watch the 55-second tour of Shafin CW184" width="860"></a>
 </p>
 
 ---
@@ -32,9 +33,9 @@
 |---|---|
 | **What it is** | A scientific calculator that started as my first-semester C project. Every answer is computed by my own C engine: no `eval`, no maths library from the internet. |
 | **Apps** | Calculate · Statistics · Distribution · Spreadsheet · Table · Equation · Inequality · Complex · Base-N · Matrix · Vector · Ratio · Math Box |
-| **Bigger than the real one** | 10×10 matrices (real: 4×4) · spreadsheet A–J × 100 rows (real: A–E × 45) · 10 unknowns (real: 4) · polynomials and inequalities up to degree 6 (real: 4) · tables of 200 rows (real: 45) · vectors of 10 numbers (real: 3) |
+| **Bigger than the real one** | 10×10 matrices (real: 4×4) · spreadsheet A–J × 100 rows (real: A–E × 45) · statistics with 10 variables (real: 2) · 10 unknowns (real: 4) · polynomials and inequalities up to degree 6 (real: 4) · tables of 200 rows (real: 45) · vectors of 10 numbers (real: 3) |
 | **Three ways to use it** | `cw184` in the terminal · the web calculator · an installable phone app that works offline |
-| **Size** | about 5,600 lines of C, plus 242 automatic tests |
+| **Size** | about 5,800 lines of C, plus 253 automatic tests |
 | **What it shows** | stacks, queues, linked lists, structs, recursion, graph search (DFS with cycle detection) and classic algorithms: shunting-yard, Gaussian elimination, Newton's method, numerical integration, merge sort, least squares |
 
 ---
@@ -58,8 +59,6 @@ The APK is built by GitHub Actions ([`android.yml`](.github/workflows/android.ym
 
 ## 🖼️ The 13 apps
 
-<p align="center"><img src="screenshots/apps.png" alt="Nine LCD screens: a spreadsheet with a Sum formula, a 10 by 10 matrix, a binomial distribution list, a table of f(x) and g(x), an inequality with two answer ranges, a vector cross product, 10 simultaneous equations, dice roll frequencies and a calculation with the Stefan-Boltzmann constant" width="900"></p>
-
 | App | What you can do |
 |---|---|
 | **Calculate** | `+ − × ÷`, powers and roots, exact **fractions** (`1/2 + 1/3 = 5/6`), trig in Deg / Rad / Gra, hyperbolic functions, `log`, `logₐb`, `ln`, `x!`, `nPr`, `nCr`, `Abs`, `GCD`, `LCM`, random numbers, `Pol` / `Rec`, variables A–F, x, y, z and `Ans` |
@@ -67,6 +66,7 @@ The APK is built by GitHub Actions ([`android.yml`](.github/workflows/android.ym
 | | **47 scientific constants** (CODATA 2018), **unit conversions** in 12 groups (`5in▶cm`, `100km/h▶m/s`, `212°F▶°C`, and Bangladeshi units: `1bigha▶katha`, `tola`, `mon`), **engineering symbols** (k, M, µ, n …) |
 | | **FORMAT** the answer: decimal, fraction, mixed fraction, engineering, **prime factors** (`360 = 2³×3²×5`), degrees-minutes-seconds |
 | **Statistics** | 1-variable (mean, σ, s, min, Q₁, median, Q₃, max) and 2-variable with 7 regression types; estimates ŷ and x̂; frequency column |
+| | **Multi-Variable: 3 to 10 variables** (x₁ … x₉, y) with up to 100 rows: mean, Σ, σ, s, min and max of each, the **correlation matrix**, **multiple linear regression** y = a + b₁x₁ + b₂x₂ + … with R², and estimates of ŷ |
 | **Distribution** | Normal PD / CD, Inverse Normal (left, right, centre), Binomial PD / CD, Poisson PD / CD, for one x or a list of up to 45 |
 | **Spreadsheet** | columns **A–J**, **100 rows**; numbers and formulas like `=A1×2+Sum(B1:B5)`; `Sum` `Mean` `Min` `Max`; relative and `$`absolute references; Fill Formula, Fill Value, Copy / Cut & Paste, Auto Calc on/off, *Circular ERROR* for formulas that refer to themselves |
 | **Table** | f(x) and g(x) from a start to an end value in steps, up to **200 rows** |
@@ -152,6 +152,7 @@ Operator priority follows the real calculator, so `1÷2π` means `1÷(2π)` and 
 | **Five-point central difference** | `numeric.c` | `d/dx` |
 | **Merge sort** | `stats.c` | sorting data for the median and quartiles |
 | **Least squares** | `stats.c` | the seven regression types (log / exp / power fits are linearised first) |
+| **Normal equations** (XᵀX)β = Xᵀy | `stats.c` | multiple regression with up to 9 x variables, solved by the same Gaussian elimination as the Equation app |
 | **Repeated division, two's complement** | `basen.c` | converting between bases, negative numbers in 32 bits |
 
 ---
@@ -168,7 +169,7 @@ Operator priority follows the real calculator, so `1÷2π` means `1÷(2π)` and 
 
 ```bash
 make            # builds ./cw184
-make test       # runs the 242 engine tests
+make test       # runs the 253 engine tests
 ./cw184
 ```
 
@@ -276,7 +277,7 @@ shafin_cw184/
 │   ├── value.c          fractions, complex numbers, result formatting
 │   ├── numeric.c        ∫, d/dx, Σ, SOLVE, GCD, primes, n!
 │   ├── equation.c       linear systems and polynomials
-│   ├── stats.c          statistics, regression, merge sort
+│   ├── stats.c          statistics (1, 2 and up to 10 variables), regression, merge sort
 │   ├── matrix.c         matrices up to 10×10: determinant, inverse, Ref, Rref, rank
 │   ├── vector.c         dot and cross product, angle, unit vector
 │   ├── distrib.c        normal, binomial and Poisson distributions
@@ -286,13 +287,14 @@ shafin_cw184/
 │   ├── history.c        history as a doubly linked list
 │   └── api.c            WebAssembly bridge (web version only)
 ├── cli/main.c           terminal version
-├── tests/test_engine.c  242 tests with known answers
+├── tests/test_engine.c  253 tests with known answers
 ├── web/                 the web calculator (index.html, style.css, app.js, engine.js, fonts/)
 │   ├── manifest.webmanifest   makes it installable as an app
 │   ├── sw.js            service worker: works offline
 │   └── icons/           app icons
 ├── android/             the Android app project (Capacitor), built into an APK
 ├── capacitor.config.json · package.json   settings for the Android build
+├── media/               the 55-second launch video
 ├── cw184.cbp            Code::Blocks project
 ├── Makefile             make · make test · make web
 ├── .vscode/tasks.json   VS Code build task
@@ -309,6 +311,7 @@ shafin_cw184/
 | Matrix | up to 4×4 | up to **10×10**, plus Ref, Rref, Rank, Trace |
 | Vector | 2 or 3 numbers | **2 to 10** |
 | Spreadsheet | A–E, 45 rows | **A–J, 100 rows**, kept after closing |
+| Statistics | 1 or 2 variables | up to **10 variables**, correlation matrix, multiple regression |
 | Simultaneous equations | up to 4 unknowns | up to **10** |
 | Polynomials, inequalities | degree 2–4 | degree **2–6** (inequalities from degree 1) |
 | Table | 45 rows (30 with g(x)) | **200 rows** |

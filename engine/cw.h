@@ -11,7 +11,7 @@
  *   value.c     numbers: exact fractions, real and complex numbers, formatting
  *   numeric.c   integration, differentiation, sum, SOLVE, primes, gcd, nPr, nCr
  *   equation.c  simultaneous equations and polynomials
- *   stats.c     1-variable and 2-variable statistics, regression, merge sort
+ *   stats.c     1-, 2- and multi-variable statistics, regression, merge sort
  *   matrix.c    matrix arithmetic, determinant, inverse, Ref / Rref, rank
  *   vector.c    vectors: dot and cross product, angle, unit vector
  *   distrib.c   binomial, normal and Poisson distributions
@@ -209,6 +209,21 @@ int    stats_compute(int n, const double x[], const double y[], const double fre
 double stats_estimate_y(const StatResult *s, double x, CwStatus *st);
 int    stats_estimate_x(const StatResult *s, double y, double out[2], CwStatus *st);
 void   merge_sort(double keys[], double vals[], int n);
+
+/* multi-variable statistics: 3 to 10 variables (the real calculator: 2) */
+#define MV_MAX  10
+#define MV_ROWS 100
+typedef struct {
+    int    k, n;                          /* variables, rows                   */
+    double mean[MV_MAX], sum[MV_MAX], sd_pop[MV_MAX], sd_samp[MV_MAX];
+    double min[MV_MAX], max[MV_MAX];
+    double corr[MV_MAX][MV_MAX];          /* correlation r of every pair       */
+    double coef[MV_MAX];                  /* y = coef[0] + coef[1]x₁ + ...     */
+    double r2;                            /* coefficient of determination R²   */
+    int    has_reg;
+} MultiStat;
+int    stats_multi(int n, int k, const double data[], MultiStat *out, CwStatus *st);  /* data: n rows × k */
+double stats_multi_predict(const MultiStat *s, const double x[], CwStatus *st);
 
 /* ------------------------------------------------------------------ matrix.c */
 int    mat_add(const Matrix *a, const Matrix *b, Matrix *out, int sign);

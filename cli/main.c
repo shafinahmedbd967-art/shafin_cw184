@@ -8,6 +8,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <math.h>
 #include <ctype.h>
 
 #ifdef _WIN32
@@ -431,6 +432,57 @@ static void print_stat(const char *name, double v)
     printf(" %s\n", t);
 }
 
+/* 3 to 10 variables: one row per line, the last number of a row is y */
+static void multi_stat_app(void)
+{
+    static double data[MV_ROWS * MV_MAX];
+    static MultiStat m;
+    CwStatus st = { ERR_NONE, -1 };
+    char line[LINE];
+    int k, n = 0, i, j;
+
+    k = read_choice("  how many variables (3-10)? ", 3, MV_MAX);
+    if (k < 0) return;
+    printf("  enter one row per line: x1 ... x%d y  (%d numbers); an empty line ends\n", k - 1, k);
+    while (n < MV_ROWS) {
+        char prompt[16], *p = line;
+        int got = 0, used;
+        snprintf(prompt, sizeof prompt, "  %3d: ", n + 1);
+        if (!read_line(prompt, line, sizeof line) || line[0] == '\0') break;
+        for (i = 0; line[i]; i++) if (line[i] == ',') line[i] = ' ';
+        while (got < k && sscanf(p, "%lf%n", &data[n * k + got], &used) == 1) { p += used; got++; }
+        if (got < k) { printf("  %d numbers please\n", k); continue; }
+        n++;
+    }
+    if (!stats_multi(n, k, data, &m, &st)) { printf("  %s\n", cw_error_text(st.err)); return; }
+    printf("  n = %d\n  %-5s %12s %12s %12s %12s %12s\n", n, "", "mean", "σ", "s", "min", "max");
+    for (j = 0; j < k; j++) {
+        char name[8];
+        if (j == k - 1) snprintf(name, sizeof name, "y"); else snprintf(name, sizeof name, "x%d", j + 1);
+        printf("  %-5s %12.6g %12.6g %12.6g %12.6g %12.6g\n", name, m.mean[j], m.sd_pop[j], m.sd_samp[j], m.min[j], m.max[j]);
+    }
+    puts("  correlation r:");
+    for (i = 0; i < k; i++) {
+        printf("   ");
+        for (j = 0; j < k; j++) printf(" %8.4f", m.corr[i][j]);
+        putchar('\n');
+    }
+    if (!m.has_reg) { puts("  no regression: need more rows than variables"); return; }
+    printf("  y = %.10g", m.coef[0]);
+    for (j = 1; j < k; j++) printf(" %c %.10g·x%d", m.coef[j] < 0 ? '-' : '+', fabs(m.coef[j]), j);
+    printf("\n  R² = %.10g\n", m.r2);
+    printf("  estimate ŷ: type %d numbers x1 ... x%d; empty line ends\n", k - 1, k - 1);
+    while (read_line("  est> ", line, sizeof line) && line[0]) {
+        double x[MV_MAX];
+        char *p = line;
+        int got = 0, used;
+        for (i = 0; line[i]; i++) if (line[i] == ',') line[i] = ' ';
+        while (got < k - 1 && sscanf(p, "%lf%n", &x[got], &used) == 1) { p += used; got++; }
+        if (got < k - 1) { printf("  %d numbers please\n", k - 1); continue; }
+        printf("  ŷ = %.10g\n", stats_multi_predict(&m, x, &st));
+    }
+}
+
 static void statistics_app(void)
 {
     static double x[CW_STAT_MAX], y[CW_STAT_MAX], f[CW_STAT_MAX];
@@ -441,8 +493,10 @@ static void statistics_app(void)
     int two, reg = 0, n = 0, i;
 
     puts("\n== Statistics ==");
-    puts("  [1] 1-Variable   [2] 2-Variable (regression)");
-    two = read_choice("  choice? ", 1, 2) == 2;
+    puts("  [1] 1-Variable   [2] 2-Variable (regression)   [3] Multi-Variable (3-10)");
+    two = read_choice("  choice? ", 1, 3);
+    if (two == 3) { multi_stat_app(); return; }
+    two = two == 2;
     if (two) {
         for (i = 0; i < 7; i++) printf("  [%d] %s\n", i + 1, reg_names[i]);
         reg = read_choice("  regression? ", 1, 7) - 1;

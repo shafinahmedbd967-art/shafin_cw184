@@ -690,3 +690,61 @@ EXPORT const char *cw_units_list(void)
     put("]");
     return out;
 }
+
+/* ---------------------------------------------------------------- Statistics: multi-variable */
+static MultiStat last_multi;
+
+/* buffer: n rows of k numbers */
+EXPORT const char *cw_stats_multi(int n, int k)
+{
+    CwStatus st = { ERR_NONE, -1 };
+    MultiStat *m = &last_multi;
+    int i, j;
+    char b[48];
+    if (!stats_multi(n, k, buffer, m, &st)) return error_json(&st);
+    begin();
+    snprintf(b, sizeof b, "{\"ok\":1,\"k\":%d,\"n\":%d,\"vars\":[", k, n);
+    put(b);
+    for (j = 0; j < k; j++) {
+        if (j) put(",");
+        put("["); put_dec_text(m->mean[j]);
+        put(","); put_dec_text(m->sum[j]);
+        put(","); put_dec_text(m->sd_pop[j]);
+        put(","); put_dec_text(m->sd_samp[j]);
+        put(","); put_dec_text(m->min[j]);
+        put(","); put_dec_text(m->max[j]);
+        put("]");
+    }
+    put("],\"corr\":[");
+    for (i = 0; i < k; i++) {
+        put(i ? ",[" : "[");
+        for (j = 0; j < k; j++) {
+            if (j) put(",");
+            if (isnan(m->corr[i][j])) put_str("—"); else put_dec_text(m->corr[i][j]);
+        }
+        put("]");
+    }
+    put("],\"reg\":");
+    if (!m->has_reg) put("null");
+    else {
+        put("{\"coef\":[");
+        for (j = 0; j < k; j++) { if (j) put(","); put_dec_text(m->coef[j]); }
+        put("],\"r2\":"); put_dec_text(m->r2);
+        put("}");
+    }
+    put("}");
+    return out;
+}
+
+/* buffer: x₁ ... x_{k-1} */
+EXPORT const char *cw_stats_multi_predict(void)
+{
+    CwStatus st = { ERR_NONE, -1 };
+    double y = stats_multi_predict(&last_multi, buffer, &st);
+    if (st.err != ERR_NONE) return error_json(&st);
+    begin();
+    put("{\"ok\":1,\"y\":"); put_dec_text(y);
+    put(",\"re\":"); put_num(y);
+    put("}");
+    return out;
+}

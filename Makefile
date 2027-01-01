@@ -11,7 +11,7 @@ EXPORTS = "['_cw_calc','_cw_format_ans','_cw_set','_cw_buffer','_cw_clear_all','
 '_cw_store_ans','_cw_get_vars','_cw_used_vars','_cw_solve','_cw_linear','_cw_poly','_cw_stats',\
 '_cw_stat_estimate','_cw_matrix_set','_cw_matrix_get','_cw_history','_cw_history_clear','_cw_constants','_cw_eval_quiet',\
 '_cw_vector_set','_cw_vector_get','_cw_dist','_cw_ineq','_cw_ratio','_cw_table','_cw_ss_set','_cw_ss_fill','_cw_ss_copy',\
-'_cw_ss_recalc','_cw_ss_clear','_cw_ss_get','_cw_units_list']"
+'_cw_ss_recalc','_cw_ss_clear','_cw_ss_get','_cw_units_list','_cw_stats_multi','_cw_stats_multi_predict']"
 
 cw184: $(ENGINE) cli/main.c engine/cw.h engine/internal.h
 	$(CC) $(CFLAGS) $(ENGINE) cli/main.c -o cw184 -lm

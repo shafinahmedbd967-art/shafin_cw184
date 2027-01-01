@@ -517,6 +517,35 @@ int main(void)
         check_num("200 rows", n, 200, 0);
     }
 
+    puts("-- multi-variable statistics");
+    {
+        CwStatus st = { ERR_NONE, -1 };
+        static MultiStat m;
+        /* y = 1 + 2·x1 + 3·x2 - x3 exactly, 6 rows */
+        double d[6][4] = { { 1, 0, 2, 0 }, { 2, 1, 0, 7 }, { 0, 3, 1, 9 }, { 4, 2, 5, 10 }, { 3, 3, 3, 13 }, { 5, 0, 1, 10 } };
+        double x[3] = { 2, 2, 2 };
+        int i;
+        for (i = 0; i < 6; i++) d[i][3] = 1 + 2 * d[i][0] + 3 * d[i][1] - d[i][2];
+        stats_multi(6, 4, &d[0][0], &m, &st);
+        check_num("multi a", m.coef[0], 1, 1e-9);
+        check_num("multi b1", m.coef[1], 2, 1e-9);
+        check_num("multi b2", m.coef[2], 3, 1e-9);
+        check_num("multi b3", m.coef[3], -1, 1e-9);
+        check_num("R² = 1", m.r2, 1, 1e-12);
+        check_num("mean x1", m.mean[0], 2.5, 1e-12);
+        check_num("r(x,x) = 1", m.corr[1][1], 1, 0);
+        check_num("predict", stats_multi_predict(&m, x, &st), 9, 1e-9);
+        {
+            double e[10][10];
+            int r, c;
+            for (r = 0; r < 10; r++) for (c = 0; c < 10; c++) e[r][c] = (c + 1) * r + (c == 3 ? r * r : 0);
+            stats_multi(10, 10, &e[0][0], &m, &st);
+            check_num("10 variables: r(x1,x2) = 1", m.corr[0][1], 1, 1e-12);
+            check_num("10 variables: mean x10", m.mean[9], 45, 1e-12);
+        }
+        check_num("one row is not enough", stats_multi(1, 3, &d[0][0], &m, &st), 0, 0);
+    }
+
     puts("-- history (linked list)");
     {
         int i;

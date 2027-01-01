@@ -3,6 +3,7 @@
  *
  * 1-variable: n, mean, sums, standard deviations, min, Q1, median, Q3, max.
  * 2-variable: all the sums plus 7 regression types (least squares).
+ * Multi-variable: 3 to 10 variables, correlation matrix, multiple regression.
  * Quartiles need the data in order, so the values are sorted with merge sort.
  */
 #include "cw.h"
@@ -254,4 +255,93 @@ int stats_estimate_x(const StatResult *s, double y, double out[2], CwStatus *st)
     }
     st->err = ERR_MATH;
     return 0;
+}
+
+/* ================================================================ multi-variable
+ * 3 to 10 variables measured together (the real calculator stops at 2).
+ *   - each variable: n, mean, sum, σ, s, min, max
+ *   - the correlation matrix: r between every pair of variables
+ *   - multiple linear regression of the last variable on the others:
+ *         y = a + b₁x₁ + b₂x₂ + ... ,   found by least squares.
+ *     The best a, b₁, b₂ ... solve the "normal equations"  (XᵀX)·β = Xᵀy,
+ *     a k × k linear system that equation.c already knows how to solve. */
+int stats_multi(int n, int k, const double data[], MultiStat *out, CwStatus *st)
+{
+    int i, j, r, c;
+    double aug[CW_MAT_MAX][CW_MAT_MAX + 1], beta[CW_MAT_MAX];
+    memset(out, 0, sizeof *out);
+    if (k < 2 || k > MV_MAX) { st->err = ERR_ARGUMENT; return 0; }
+    if (n < 2 || n > MV_ROWS) { st->err = n > MV_ROWS ? ERR_RANGE : ERR_MATH; return 0; }
+    out->k = k;
+    out->n = n;
+#define D(row, col) data[(row) * k + (col)]
+
+    for (j = 0; j < k; j++) {
+        double s = 0, s2 = 0, lo = D(0, j), hi = D(0, j), m;
+        for (i = 0; i < n; i++) {
+            double v = D(i, j);
+            s += v;
+            if (v < lo) lo = v;
+            if (v > hi) hi = v;
+        }
+        m = s / n;
+        for (i = 0; i < n; i++) s2 += (D(i, j) - m) * (D(i, j) - m);   /* two-pass: accurate */
+        out->sum[j] = s;
+        out->mean[j] = m;
+        out->sd_pop[j] = sqrt(s2 / n);
+        out->sd_samp[j] = sqrt(s2 / (n - 1));
+        out->min[j] = lo;
+        out->max[j] = hi;
+    }
+
+    /* r(a,b) = Σ(a-ā)(b-b̄) / √(Σ(a-ā)² Σ(b-b̄)²) */
+    for (r = 0; r < k; r++)
+        for (c = 0; c < k; c++) {
+            double sab = 0, saa = 0, sbb = 0;
+            for (i = 0; i < n; i++) {
+                double a = D(i, r) - out->mean[r], b = D(i, c) - out->mean[c];
+                sab += a * b; saa += a * a; sbb += b * b;
+            }
+            out->corr[r][c] = (saa > 0 && sbb > 0) ? sab / sqrt(saa * sbb) : NAN;
+            if (r == c && saa > 0) out->corr[r][c] = 1;
+        }
+
+    /* normal equations with X = [1, x₁, ..., x_{k-1}] and y = the last column */
+    for (r = 0; r < k; r++) {
+        for (c = 0; c <= k; c++) {
+            double s = 0;
+            for (i = 0; i < n; i++) {
+                double xr = r == 0 ? 1 : D(i, r - 1);
+                double xc = c == k ? D(i, k - 1) : (c == 0 ? 1 : D(i, c - 1));
+                s += xr * xc;
+            }
+            aug[r][c] = s;
+        }
+    }
+    out->has_reg = (n > k - 1) && eq_linear(k, aug, beta) == EQ_UNIQUE;
+    if (out->has_reg) {
+        double ss_res = 0, ss_tot = 0, ym = out->mean[k - 1];
+        for (j = 0; j < k; j++) out->coef[j] = beta[j];
+        for (i = 0; i < n; i++) {
+            double yh = beta[0];
+            for (j = 1; j < k; j++) yh += beta[j] * D(i, j - 1);
+            ss_res += (D(i, k - 1) - yh) * (D(i, k - 1) - yh);
+            ss_tot += (D(i, k - 1) - ym) * (D(i, k - 1) - ym);
+        }
+        out->r2 = ss_tot > 0 ? 1 - ss_res / ss_tot : 1;
+        if (fabs(out->r2 - 1) < 1e-12) out->r2 = 1;
+    }
+#undef D
+    return 1;
+}
+
+/* ŷ for given x₁ ... x_{k-1} */
+double stats_multi_predict(const MultiStat *s, const double x[], CwStatus *st)
+{
+    double y;
+    int j;
+    if (!s->has_reg) { st->err = ERR_MATH; return 0; }
+    y = s->coef[0];
+    for (j = 1; j < s->k; j++) y += s->coef[j] * x[j - 1];
+    return y;
 }

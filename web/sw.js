@@ -1,6 +1,6 @@
 /* Service worker: keeps a copy of the calculator so it opens without internet.
  * Change VERSION whenever a file changes, so phones download the new copy. */
-const VERSION = 'cw184-v2.0.1';
+const VERSION = 'cw184-v2.1.0';
 const FILES = [
   './', 'index.html', 'style.css', 'app.js', 'engine.js', 'manifest.webmanifest',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/icon-180.png',

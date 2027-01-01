@@ -39,6 +39,8 @@ function bindEngine(mod) {
   E.ssClear   = w('cw_ss_clear', null, []);
   E.ssGet     = J(w('cw_ss_get', 'string', []));
   E.units     = J(w('cw_units_list', 'string', []));
+  E.multi     = J(w('cw_stats_multi', 'string', ['number', 'number']));
+  E.multiPred = J(w('cw_stats_multi_predict', 'string', []));
   E.history   = J(w('cw_history', 'string', []));
   E.histClear = w('cw_history_clear', null, []);
   E.constants = J(w('cw_constants', 'string', []));
@@ -156,7 +158,7 @@ const S = {
   table: null,               // every grid editor: equation, statistics, matrix, vector, forms, sheet
   list: null,                // result list screen
   prompt: null,              // one-line input: CALC, SOLVE, f(x) ...
-  stat: { two: 0, reg: 0, freq: false, rows: [], computed: false },
+  stat: { two: 0, multi: 0, reg: 0, freq: false, rows: [], computed: false },
   eqs: {},
   ineq: { n: 2, type: 0, coef: {} },
   dist: { type: 0, list: false, vals: {}, xs: [] },
@@ -794,7 +796,9 @@ function tableKey(k) {
 
   function advance() {
     if (t.kind === 'stat' || t.kind === 'dlist') {
-      if (t.c === 0 && t.headers.length > 1 && t.cells[t.r][1] === null) t.c = 1;     // x then y
+      /* x then y (and x₁, x₂ … in Multi-Variable), then the next row */
+      const dataCols = t.headers.filter((hd) => hd !== 'Freq').length;
+      if (t.c < dataCols - 1 && (t.cells[t.r][t.c + 1] === null || S.stat.multi)) t.c++;
       else { t.c = 0; t.r++; }
       if (t.r >= t.cells.length) t.cells.push(t.headers.map((hd) => (hd === 'Freq' ? { v: 1, text: '1' } : null)));
       ensureStatRow();
@@ -807,7 +811,7 @@ function tableKey(k) {
 
 function ensureStatRow() {
   const t = S.table;
-  const max = t.kind === 'dlist' ? 45 : 160;
+  const max = t.kind === 'dlist' ? 45 : S.stat.multi ? 100 : 160;
   const last = t.cells[t.cells.length - 1];
   if (t.cells.length < max && last.some((c, i) => c && t.headers[i] !== 'Freq')) t.cells.push(t.headers.map((hd) => (hd === 'Freq' ? { v: 1, text: '1' } : null)));
   if (t.cells.length > max) t.cells.length = max;
@@ -921,18 +925,25 @@ const REGS = ['y=a+bx', 'y=a+bx+cx²', 'y=a+b·ln x', 'y=a·eᵇˣ', 'y=a·bˣ',
 
 function statMenu() {
   return [
-    { label: '1-Variable', act: () => { S.stat.two = 0; S.stat.rows = []; openStatEditor(); } },
-    { label: '2-Variable', sub: () => REGS.map((name, i) => ({ label: name, act: () => { S.stat.two = 1; S.stat.reg = i; S.stat.rows = []; openStatEditor(); } })) },
+    { label: '1-Variable', act: () => { Object.assign(S.stat, { two: 0, multi: 0, rows: [] }); openStatEditor(); } },
+    { label: '2-Variable', sub: () => REGS.map((name, i) => ({ label: name, act: () => { Object.assign(S.stat, { two: 1, multi: 0, reg: i, rows: [] }); openStatEditor(); } })) },
+    { label: 'Multi-Variable', val: '3–10', title: 'How many variables?', sub: () => [3, 4, 5, 6, 7, 8, 9, 10].map((k) => ({
+      label: `${k} variables  ${multiNames(k).join(' ')}`,
+      act: () => { Object.assign(S.stat, { two: 0, multi: k, freq: false, rows: [] }); openStatEditor(); },
+    })) },
   ];
 }
 
+/* the last variable is y: the one the multiple regression predicts */
+function multiNames(k) { return [...Array(k - 1).keys()].map((i) => 'x' + SUB(i + 1)).concat('y'); }
+
 function openStatEditor() {
   const st = S.stat;
-  const headers = st.two ? ['x', 'y'] : ['x'];
-  if (st.freq) headers.push('Freq');
+  const headers = st.multi ? multiNames(st.multi) : st.two ? ['x', 'y'] : ['x'];
+  if (st.freq && !st.multi) headers.push('Freq');
   const rows = st.rows.length ? st.rows : [];
   const values = rows.map((r) => headers.map((hd, i) => (r[i] === undefined ? (hd === 'Freq' ? 1 : null) : r[i])));
-  S.table = makeTable('stat', st.two ? REGS[st.reg] : '1-Variable', headers, Math.max(values.length, 1), headers.length, values, { blank: true });
+  S.table = makeTable('stat', st.multi ? `${st.multi}-Variable` : st.two ? REGS[st.reg] : '1-Variable', headers, Math.max(values.length, 1), headers.length, values, { blank: true });
   ensureStatRow();
   S.table.c = 0;
   S.screen = 'table';
@@ -940,6 +951,16 @@ function openStatEditor() {
 
 function statTools() {
   const st = S.stat;
+  if (st.multi) {
+    return [
+      { label: 'Each variable  x̄ σ s min max', act: () => multiView('vars') },
+      { label: 'Correlation matrix  r', act: () => multiView('corr') },
+      { label: 'Regression  y = a + b₁x₁ + …', act: () => multiView('reg') },
+      { label: 'Estimate ŷ', act: () => multiView('est') },
+      { label: 'Delete this row', act: deleteListRow },
+      { label: 'Clear all data', act: () => { st.rows = []; openStatEditor(); } },
+    ];
+  }
   const items = [
     { label: 'Results', act: statResults },
     { label: `Frequency column: ${st.freq ? 'on' : 'off'}`, act: () => { saveTable(); st.freq = !st.freq; st.rows = st.rows.map((r) => r.slice(0, st.two ? 2 : 1).concat(st.freq ? [1] : [])); openStatEditor(); } },
@@ -974,7 +995,61 @@ function statData() {
   };
 }
 
+/* ---- multi-variable results: every view works the numbers out again in C */
+function multiCompute() {
+  const t = S.table, k = S.stat.multi;
+  const rows = t.cells.filter((r) => r.slice(0, k).every((c) => c));
+  if (rows.length < 2) { t.error = 'Enter at least 2 full rows'; return null; }
+  E.put(rows.flatMap((r) => r.slice(0, k).map((c) => c.v)));
+  const r = E.multi(rows.length, k);
+  if (!r.ok) { t.error = r.err; return null; }
+  return r;
+}
+
+function multiView(which) {
+  saveTable();
+  const editor = S.table, r = multiCompute();
+  if (!r) return;
+  const names = multiNames(r.k);
+  const back = () => { S.table = editor; S.screen = 'table'; };
+  if (which === 'vars') {
+    const heads = ['x̄', 'Σ', 'σ', 's', 'min', 'max'];
+    S.table = makeTable('view', `${r.k} variables · n = ${r.n}`, heads, r.k, heads.length, null);
+    S.table.cells = r.vars.map((v) => v.map((text) => ({ text })));
+    S.table.rowLabels = names;
+    S.table.lineName = (row, col) => `${heads[col]} of ${names[row]}`;
+  } else if (which === 'corr') {
+    S.table = makeTable('view', 'Correlation r', names, r.k, r.k, null);
+    S.table.cells = r.corr.map((row) => row.map((text) => ({ text })));
+    S.table.rowLabels = names;
+    S.table.lineName = (row, col) => `r(${names[row]}, ${names[col]})`;
+  } else if (which === 'reg') {
+    if (!r.reg) { editor.error = 'No regression: need more rows than variables'; return; }
+    const items = [['y = a + b₁x₁ + …', ''], ['a', r.reg.coef[0]],
+      ...r.reg.coef.slice(1).map((c, i) => ['b' + SUB(i + 1), c]), ['R²', r.reg.r2]];
+    S.list = { title: 'Multiple regression', items, sel: 1, back };
+    S.screen = 'list';
+    return;
+  } else if (which === 'est') {
+    if (!r.reg) { editor.error = 'No regression: need more rows than variables'; return; }
+    const fields = names.slice(0, -1).map((nm, i) => ({ key: 'x' + i, label: nm, value: 0 }));
+    S.table = makeForm('Estimate ŷ', fields, (v) => {
+      E.put(fields.map((f) => v[f.key]));
+      const e = E.multiPred();
+      if (!e.ok) return e.err;
+      S.list = { title: 'Estimate', items: [['ŷ', e.y]], sel: 0, back: () => { S.screen = 'table'; } };
+      S.screen = 'list';
+      return null;
+    }, { okLabel: 'Estimate', back });
+    S.screen = 'table';
+    return;
+  }
+  S.table.back = back;
+  S.screen = 'table';
+}
+
 function statResults() {
+  if (S.stat.multi) { openMenu(`${S.stat.multi}-Variable results`, statTools().slice(0, 4)); return; }
   const d = statData();
   if (!d.n) { S.table.error = 'Enter some data first'; return; }
   E.put([...d.x, ...d.y, ...d.f]);
@@ -1718,7 +1793,7 @@ function tableHTML() {
   if (t.c >= t.left + colsVis) t.left = t.c - colsVis + 1;
   const cols = [...Array(colsVis).keys()].map((j) => t.left + j).filter((c) => c < t.headers.length);
   const moreL = t.left > 0 ? '◀' : '', moreR = t.left + colsVis < t.headers.length ? '▶' : '';
-  const head = isForm ? '' : `<tr><th class="corner">${moreL}</th>${cols.map((c) => `<th>${h(t.headers[c])}</th>`).join('')}${moreR ? `<th class="more-col">${moreR}</th>` : ''}</tr>`;
+  const head = isForm ? '' : `<tr><th class="corner ${t.rowLabels ? 'wide' : ''}">${moreL}</th>${cols.map((c) => `<th>${h(t.headers[c])}</th>`).join('')}${moreR ? `<th class="more-col">${moreR}</th>` : ''}</tr>`;
   const body = t.cells.slice(t.top, t.top + rowsVis).map((row, j) => {
     const r = t.top + j;
     const cells = cols.map((c) => {
@@ -1729,10 +1804,12 @@ function tableHTML() {
       return `<td class="${cls}" data-cell="${r},${c}">${content}</td>`;
     }).join('');
     const label = t.rowLabels ? t.rowLabels[r] : (t.kind === 'eq' && t.eqKind === 'poly') || t.kind === 'ineq' || t.kind === 'vec' ? '' : r + 1;
-    return `<tr><td class="rowhead ${isForm ? 'label' : ''}">${h(label)}</td>${cells}${moreR ? '<td class="more-col"></td>' : ''}</tr>`;
+    return `<tr><td class="rowhead ${isForm ? 'label' : t.rowLabels ? 'wide' : ''}">${h(label)}</td>${cells}${moreR ? '<td class="more-col"></td>' : ''}</tr>`;
   }).join('');
   const cur = t.cells[t.r] && t.cells[t.r][t.c];
-  const name = t.rowLabels ? t.rowLabels[t.r]
+  const name = t.lineName ? t.lineName(t.r, t.c)
+    : t.rowLabels && t.kind === 'view' ? `${t.headers[t.c]} (${t.rowLabels[t.r]})`
+    : t.rowLabels ? t.rowLabels[t.r]
     : t.kind === 'mat' ? `[${t.r + 1},${t.c + 1}]`
     : t.kind === 'vec' ? `[${t.c + 1}]`
     : t.kind === 'view' ? `${t.headers[t.c]} (row ${t.r + 1})`
@@ -1755,7 +1832,7 @@ function tableHTML() {
 
 function listHTML() {
   const L = S.list;
-  const VISIBLE = lcdRows(21, 32);
+  const VISIBLE = lcdRows(23, 36);
   const top = Math.max(0, Math.min(L.sel - 2, L.items.length - VISIBLE));
   const rows = L.items.slice(top, top + VISIBLE).map(([name, v], j) => {
     const i = top + j;
